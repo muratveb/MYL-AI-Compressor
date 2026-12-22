@@ -1,0 +1,1 @@
+"""MYL AI Compressor checks."""

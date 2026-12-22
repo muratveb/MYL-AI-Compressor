@@ -1,0 +1,85 @@
+name: Desktop builds
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            asset: windows-x64
+          - runner: macos-15
+            asset: macos-arm64
+          - runner: macos-15-intel
+            asset: macos-x64
+          - runner: ubuntu-22.04
+            asset: linux-x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+      - name: Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tk xvfb xauth
+      - run: python -m pip install -r requirements-build.txt
+      - run: python -m unittest discover -s tests -v
+      - name: Smoke test the desktop interface
+        if: runner.os != 'Linux'
+        run: python -m tests.gui_smoke
+      - name: Smoke test the desktop interface on Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python -m tests.gui_smoke
+      - run: python package_app.py
+      - name: Archive Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path 'dist/MYL AI Compressor.exe', 'LICENSE.md', 'THIRD_PARTY.md' -DestinationPath 'MYL-AI-Compressor-${{ matrix.asset }}.zip'
+      - name: Archive macOS
+        if: runner.os == 'macOS'
+        run: |
+          cp LICENSE.md THIRD_PARTY.md dist/
+          cd dist
+          mkdir bundle
+          mv 'MYL AI Compressor.app' LICENSE.md THIRD_PARTY.md bundle/
+          ditto -c -k --sequesterRsrc bundle '../MYL-AI-Compressor-${{ matrix.asset }}.zip'
+      - name: Archive Linux
+        if: runner.os == 'Linux'
+        run: |
+          cp LICENSE.md THIRD_PARTY.md dist/
+          tar -czf 'MYL-AI-Compressor-${{ matrix.asset }}.tar.gz' -C dist 'MYL AI Compressor' LICENSE.md THIRD_PARTY.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: MYL-AI-Compressor-${{ matrix.asset }}.*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag

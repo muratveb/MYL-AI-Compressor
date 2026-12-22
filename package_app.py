@@ -1,0 +1,29 @@
+"""Build a native distribution on the current operating system."""
+import argparse
+import sys
+from pathlib import Path
+
+from PyInstaller.__main__ import run
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--dist", type=Path, default=Path("dist"))
+parser.add_argument("--work", type=Path, default=Path("build"))
+args = parser.parse_args()
+root = Path(__file__).resolve().parent
+args.work.mkdir(parents=True, exist_ok=True)
+options = [
+    "--noconfirm", "--clean", "--name=MYL AI Compressor",
+    f"--distpath={args.dist.resolve()}", f"--workpath={args.work.resolve()}",
+    f"--specpath={args.work.resolve()}", "--collect-all=tkinterdnd2",
+    "--collect-all=pypdfium2_raw", "--copy-metadata=pypdfium2",
+    "--copy-metadata=Pillow", "--copy-metadata=pikepdf", "--copy-metadata=tkinterdnd2",
+    f"--add-data={root / 'LICENSE.md'}:.",
+    f"--add-data={root / 'THIRD_PARTY.md'}:.",
+]
+if sys.platform == "darwin":
+    options += ["--onedir", "--windowed", "--osx-bundle-identifier=tr.com.muratyalcin.myl-ai-compressor"]
+elif sys.platform == "win32":
+    options += ["--onefile", "--windowed"]
+else:
+    options += ["--onefile"]
+run([*options, str(root / "run.py")])
