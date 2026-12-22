@@ -8,7 +8,7 @@ import pikepdf
 import pypdfium2 as pdfium
 from PIL import Image
 
-from myl_compressor.engine import LIMIT, Cancelled, JobError, export, prepare, target_size
+from myl_compressor.engine import LIMIT, Cancelled, JobError, export, overwrite, prepare, target_size
 
 
 class CompressionTests(unittest.TestCase):
@@ -89,6 +89,27 @@ class CompressionTests(unittest.TestCase):
             prepare(source, self.scratch, 0, False, lambda: True)
         with self.assertRaises(JobError):
             prepare(source, self.scratch, 0, False)
+
+    def test_overwrite_writes_the_verified_candidate_and_refuses_a_stale_source(self):
+        source = self.root / "Tarama ç.jpg"
+        self.noise().save(source, quality=99)
+        result = prepare(source, self.scratch, 0, False)
+        expected = result.prepared.read_bytes()
+        self.assertTrue(overwrite(result))
+        self.assertEqual(source.read_bytes(), expected)
+        self.assertEqual(source.stat().st_size, result.size)
+        source.write_bytes(b"new content")
+        with self.assertRaises(JobError):
+            overwrite(result)
+        self.assertEqual(source.read_bytes(), b"new content")
+        self.assertEqual(list(self.root.glob(".myl-*")), [])
+
+    def test_overwrite_skips_original_copy(self):
+        source = self.root / "small.png"
+        Image.new("RGB", (20, 20), "white").save(source)
+        result = prepare(source, self.scratch, 0, True)
+        self.assertFalse(overwrite(result))
+        self.assertEqual(source.read_bytes(), result.prepared.read_bytes())
 
     def test_pdf_lossless_preserves_page_count(self):
         source = self.root / "scanned.pdf"

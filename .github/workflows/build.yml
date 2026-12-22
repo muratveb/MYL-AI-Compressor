@@ -35,9 +35,11 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y tk xvfb xauth
+          sudo apt-get install -y xvfb xauth libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0
       - name: PDF build dependencies for Intel macOS
         if: matrix.asset == 'macos-x64'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
         run: |
           brew install qpdf
           qpdf_prefix="$(brew --prefix qpdf)"
@@ -56,20 +58,20 @@ jobs:
       - name: Archive Windows
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Compress-Archive -Path 'dist/MYL AI Compressor.exe', 'LICENSE.md', 'THIRD_PARTY.md' -DestinationPath 'MYL-AI-Compressor-${{ matrix.asset }}.zip'
+        run: Compress-Archive -Path 'dist/MYL AI Compressor.exe', 'LICENSE.md', 'THIRD_PARTY.md', 'licenses' -DestinationPath 'MYL-AI-Compressor-${{ matrix.asset }}.zip'
       - name: Archive macOS
         if: runner.os == 'macOS'
         run: |
-          cp LICENSE.md THIRD_PARTY.md dist/
+          cp -R LICENSE.md THIRD_PARTY.md licenses dist/
           cd dist
           mkdir bundle
-          mv 'MYL AI Compressor.app' LICENSE.md THIRD_PARTY.md bundle/
+          mv 'MYL AI Compressor.app' LICENSE.md THIRD_PARTY.md licenses bundle/
           ditto -c -k --sequesterRsrc bundle '../MYL-AI-Compressor-${{ matrix.asset }}.zip'
       - name: Archive Linux
         if: runner.os == 'Linux'
         run: |
-          cp LICENSE.md THIRD_PARTY.md dist/
-          tar -czf 'MYL-AI-Compressor-${{ matrix.asset }}.tar.gz' -C dist 'MYL AI Compressor' LICENSE.md THIRD_PARTY.md
+          cp -R LICENSE.md THIRD_PARTY.md licenses dist/
+          tar -czf 'MYL-AI-Compressor-${{ matrix.asset }}.tar.gz' -C dist 'MYL AI Compressor' LICENSE.md THIRD_PARTY.md licenses
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.asset }}

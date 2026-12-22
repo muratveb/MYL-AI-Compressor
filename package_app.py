@@ -15,11 +15,13 @@ icon = root / "myl_compressor" / "app-icon.png"
 options = [
     "--noconfirm", "--clean", "--name=MYL AI Compressor",
     f"--distpath={args.dist.resolve()}", f"--workpath={args.work.resolve()}",
-    f"--specpath={args.work.resolve()}", "--collect-all=tkinterdnd2",
+    f"--specpath={args.work.resolve()}",
     "--collect-all=pypdfium2_raw", "--copy-metadata=pypdfium2",
-    "--copy-metadata=Pillow", "--copy-metadata=pikepdf", "--copy-metadata=tkinterdnd2",
+    "--copy-metadata=Pillow", "--copy-metadata=pikepdf",
+    "--copy-metadata=PySide6-Essentials", "--copy-metadata=shiboken6",
     f"--add-data={root / 'LICENSE.md'}:.",
     f"--add-data={root / 'THIRD_PARTY.md'}:.",
+    f"--add-data={root / 'licenses'}:licenses",
     f"--add-data={icon}:myl_compressor",
 ]
 if sys.platform in {"darwin", "win32"}:

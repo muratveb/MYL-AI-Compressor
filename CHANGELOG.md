@@ -2,6 +2,13 @@
 
 Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
+## 0.2.0
+
+- **2026-12-22T21:24:40+03:00** — Arayüz Qt ile yeniden tasarlandı. Çerçevesiz ana pencere, özel başlık çubuğu, dosya seçici, Ayarlar, Hakkında ve bildirim arayüzü eklendi. Hakkında ekranındaki SGK metni kaldırıldı.
+- **2026-12-22T21:26:13+03:00** — Açık ve koyu modu bulunan 10 renk teması, sistem görünümüne uyma ve kalıcı tema/zil tercihleri eklendi. İşaretli dosyalar için onaylı ve atomik üzerine yazma ile dosya bazında kaydetme seçimi eklendi.
+- **2026-12-22T21:28:00+03:00** — Özel dosya seçicinin etiketleri Türkçeleştirildi. Tema seçenekleri, farklı klasöre kaydetme, işaretli dosyanın üzerine yazma ve onaydan vazgeçme Windows'ta doğrulandı.
+- **2026-12-22T21:30:00+03:00** — Görsel ve PDF önizlemeleri temalı uygulama penceresine taşındı. Çok sayfalı çıktılara sayfa geçişi eklendi.
+
 ## 0.1.1
 
 - **2026-12-22T21:04:00+03:00** — WebP kodlayıcısına iletilen yöntem parametresinin ad çakışması giderildi ve tekrarını önleyen test eklendi. AVIF, WebP, GIF, BMP, JPE ve JFIF için ek Windows sıkıştırma kontrolleri yapıldı.

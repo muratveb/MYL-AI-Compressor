@@ -5,6 +5,8 @@ Paketler aşağıdaki projelerin bileşenlerini kendi lisansları altında dağ�
 - [Pillow](https://github.com/python-pillow/Pillow/blob/main/LICENSE) görüntü okuma ve yazma
 - [pikepdf](https://github.com/pikepdf/pikepdf) Mozilla Public License 2.0, PDF yapısı ve [qpdf](https://github.com/qpdf/qpdf)
 - [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) Apache 2.0 veya BSD-3-Clause, [PDFium](https://pdfium.googlesource.com/pdfium/) ve bileşenleri
-- [tkinterdnd2](https://github.com/Eliav2/tkinterdnd2) MIT, [TkDND](https://github.com/petasis/tkdnd) bileşenleriyle
-- [Python](https://www.python.org/psf/license/) ve [Tcl/Tk](https://www.tcl-lang.org/software/tcltk/license.html)
+- [Qt](https://doc.qt.io/qt-6/licensing.html), [PySide6 ve Shiboken6](https://doc.qt.io/qtforpython-6/licenses.html) — dağıtılan arayüz bileşenleri, LGPL 3.0
+- [Python](https://www.python.org/psf/license/)
 - [PyInstaller](https://pyinstaller.org/en/stable/license.html) paketleyici ve önyükleyici lisansları
+
+Qt kütüphanelerinin [kaynak dağıtımları](https://download.qt.io/official_releases/qt/) ve [Qt for Python kaynak kodu](https://code.qt.io/cgit/pyside/pyside-setup.git/) yayımlanır. Kullanılan sürüm `requirements.txt` dosyasında belirtilir. [LGPL 3.0](licenses/LGPL-3.0.txt) ve [GPL 3.0](licenses/GPL-3.0.txt) metinleri pakete dahildir. Qt bileşenlerini değiştirmek ve kendi kullanımınız için yeniden birleştirmek üzere, proje kaynak kodunu değiştirilmiş kütüphanelerle çalıştırabilir veya `package_app.py` ile tekrar paketleyebilirsiniz. Uygulamanın telif bildirimi, LGPL kapsamındaki bileşenlere ilişkin haklarınızı sınırlandırmaz.

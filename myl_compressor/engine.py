@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import os
 import shutil
+import stat
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -93,17 +96,49 @@ def prepare(source: Path, scratch: Path, reduction: int, allow_raster: bool,
         candidate.unlink(missing_ok=True)
 
 
-def export(result: Result, output: Path, relative: Path) -> Path:
+def checked_output(result: Result) -> bytes:
     if fingerprint(result.source) != result.stamp:
         raise JobError("Kaynak dosya değişti. Dosyayı listeye yeniden ekleyin.")
+    data = result.prepared.read_bytes()
+    if len(data) != result.size or not 0 < len(data) <= LIMIT:
+        raise JobError("Hazırlanan çıktı 1 MB sınırı kontrolünü geçemedi.")
+    return data
+
+
+def overwrite(result: Result) -> bool:
+    """Replace a verified source atomically; return False for original copies."""
+    data = checked_output(result)
+    if result.method == "Özgün kopya":
+        return False
+    source = result.source
+    mode = stat.S_IMODE(source.stat().st_mode)
+    if os.name == "nt" and not mode & stat.S_IWRITE:
+        raise JobError("Dosya salt okunur.")
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=source.parent, prefix=".myl-", delete=False) as stream:
+            temp = Path(stream.name)
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if source.is_symlink() or fingerprint(source) != result.stamp:
+            raise JobError("Kaynak dosya değişti. Dosyayı listeye yeniden ekleyin.")
+        temp.chmod(mode)
+        os.replace(temp, source)
+        temp = None
+        return True
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+def export(result: Result, output: Path, relative: Path) -> Path:
+    data = checked_output(result)
     root = output.resolve()
     parent = (root / relative.parent).resolve()
     if not parent.is_relative_to(root):
         raise JobError("Çıktı yolu seçilen klasörün dışında.")
     parent.mkdir(parents=True, exist_ok=True)
-    data = result.prepared.read_bytes()
-    if len(data) != result.size or not 0 < len(data) <= LIMIT:
-        raise JobError("Hazırlanan çıktı 1 MB sınırı kontrolünü geçemedi.")
     for number in range(1, 10_001):
         extra = "" if number == 1 else f"_{number}"
         filename = f"{relative.stem}_myl{extra}{relative.suffix.lower()}"

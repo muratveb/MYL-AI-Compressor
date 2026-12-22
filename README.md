@@ -4,12 +4,12 @@ MYL AI Compressor, SGK'ya yüklenmek üzere PDF ve görselleri bilgisayarınızd
 
 ## Kullanım
 
-1. **Dosya ekle** ile bir veya birden çok dosya seçin. **Klasör ekle** ile alt klasörler de taranır. Sürükle-bırak desteği etkinse dosya ve klasörleri uygulamaya bırakabilirsiniz.
+1. **Dosya ekle** ile bir veya birden çok dosya seçin. **Klasör ekle** ile alt klasörler de taranır. Dosya ve klasörleri uygulamaya sürükleyip bırakabilirsiniz.
 2. **Hedef küçültme** kaydırıcısını ayarlayın. **%0 · Otomatik** boyut sınırını hedefler. Örneğin %40, 800 KB'lık bir dosya için en çok 480 KB'lık çıktı ister. Her denemeden sonra tabloda gerçek deneme boyutu ve küçülme yüzdesi görünür. Hedef yüzdesi aşılsa bile 1 MB altındaki en küçük uygun deneme saklanabilir. Kaydırıcı hareketinden sonra yeni ölçümler arka planda hazırlanır.
-3. Bir satırı seçip **Önizlemeyi aç** ile deneme çıktısını inceleyin. Özellikle **İleri PDF** satırlarında küçük yazıları ve barkodları kontrol edin.
-4. **Çıktıları kaydet** düğmesine basın ve hedef klasörü seçin. Kaydedilen dosyanın bayt sayısı ölçülen denemeyle aynıdır. Çıktılara `_myl` eklenir ve ad çakışmalarında yeni ad kullanılır. Klasör taramasında alt klasör yapısı korunur.
+3. Bir satırı seçip **Önizlemeyi aç** ile deneme çıktısını uygulama içinde inceleyin. Çok sayfalı çıktılarda sayfalar arasında geçebilirsiniz. Özellikle **İleri PDF** satırlarında küçük yazıları ve barkodları kontrol edin.
+4. Kaydedilecek dosyaları tablonun solundaki kutularda işaretleyin. **Klasöre kopyala** seçeneğiyle çıktılara `_myl` eklenir ve alt klasör yapısı korunur. **İlgili dosyanın üzerine yaz** seçeneğiyle onaydan sonra işaretli dosyalar özgün konumlarında değiştirilir. Aynı içerikte kalan kaynakların üzerine yazılmaz. Kaydedilen dosyanın bayt sayısı ölçülen denemeyle aynıdır.
 
-Sağ üstteki anahtarlar açık/koyu temayı ve tamamlanma zilini yönetir. Program açılırken sistem teması okunur. Algılanamayan temalarda açık görünüm kullanılır. Kaydetme sonunda sonuç bildirimi görünür. Zil etkinse iki tonlu ses çalar.
+**Ayarlar** ekranında 10 renk temasından birini seçebilir ve açık, koyu veya sistem görünümünü kullanabilirsiniz. İlk açılışta sistem teması okunur. Algılanamayan temalarda açık görünüm kullanılır. Tema ve zil tercihleri saklanır. Kaydetme sonunda sonuç bildirimi görünür. Zil etkinse iki tonlu ses çalar.
 
 ## Dosya türleri ve kalite
 
@@ -21,7 +21,7 @@ Sağ üstteki anahtarlar açık/koyu temayı ve tamamlanma zilini yönetir. Prog
 
 [GitHub sürümleri](https://github.com/muratveb/MYL-AI-Compressor/releases) etiketli paketleri, [GitHub Actions](https://github.com/muratveb/MYL-AI-Compressor/actions) ise derleme çıktılarını gösterir. Windows paketi x64, macOS paketleri Apple silicon ve Intel, Linux paketi x64 içindir. Paketleri arşivden çıkartın. Linux paketi bir masaüstü oturumu gerektirir. macOS paketi Apple noter onayına sahip olmayabilir.
 
-Kaynak koddan çalıştırmak için Python 3.14 ve Tk gereklidir. Windows ve macOS'ta Tk içeren Python, Linux'ta dağıtımın Tk bileşeni kullanılabilir.
+Windows paketi kurulum gerektirmeyen tek bir EXE içerir. Kaynak koddan çalıştırmak için Python 3.14 gereklidir. Arayüzün Qt bağımlılığı `requirements.txt` ile kurulur.
 
 Intel macOS'ta pikepdf kaynak koddan derlenir. Homebrew ile qpdf kurun, ardından kurulum komutundan önce `export CMAKE_PREFIX_PATH="$(brew --prefix qpdf)"`, `export CXXFLAGS="-I$CMAKE_PREFIX_PATH/include"` ve `export LDFLAGS="-L$CMAKE_PREFIX_PATH/lib"` çalıştırın.
 
