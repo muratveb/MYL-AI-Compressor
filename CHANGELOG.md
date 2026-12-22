@@ -8,6 +8,7 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 - **2026-12-22T21:26:13+03:00** — Açık ve koyu modu bulunan 10 renk teması, sistem görünümüne uyma ve kalıcı tema/zil tercihleri eklendi. İşaretli dosyalar için onaylı ve atomik üzerine yazma ile dosya bazında kaydetme seçimi eklendi.
 - **2026-12-22T21:28:00+03:00** — Özel dosya seçicinin etiketleri Türkçeleştirildi. Tema seçenekleri, farklı klasöre kaydetme, işaretli dosyanın üzerine yazma ve onaydan vazgeçme Windows'ta doğrulandı.
 - **2026-12-22T21:30:00+03:00** — Görsel ve PDF önizlemeleri temalı uygulama penceresine taşındı. Çok sayfalı çıktılara sayfa geçişi eklendi.
+- **2026-12-22T21:32:26+03:00** — Taşınabilir Windows paketi, dosya seçici ve PDF önizlemesiyle doğrulandı. Windows masaüstü kısayolu oluşturuldu. Linux derleme ortamına Qt için EGL ve ilgili görüntü kitaplıkları eklendi.
 
 ## 0.1.1
 

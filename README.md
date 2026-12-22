@@ -21,7 +21,7 @@ MYL AI Compressor, SGK'ya yüklenmek üzere PDF ve görselleri bilgisayarınızd
 
 [GitHub sürümleri](https://github.com/muratveb/MYL-AI-Compressor/releases) etiketli paketleri, [GitHub Actions](https://github.com/muratveb/MYL-AI-Compressor/actions) ise derleme çıktılarını gösterir. Windows paketi x64, macOS paketleri Apple silicon ve Intel, Linux paketi x64 içindir. Paketleri arşivden çıkartın. Linux paketi bir masaüstü oturumu gerektirir. macOS paketi Apple noter onayına sahip olmayabilir.
 
-Windows paketi kurulum gerektirmeyen tek bir EXE içerir. Kaynak koddan çalıştırmak için Python 3.14 gereklidir. Arayüzün Qt bağımlılığı `requirements.txt` ile kurulur.
+Windows paketi kurulum gerektirmeyen tek bir EXE içerir. Kaynak koddan çalıştırmak için Python 3.14 gereklidir. Arayüzün Qt bağımlılığı `requirements.txt` ile kurulur. Linux'ta Qt, masaüstü ortamının EGL, OpenGL ve XCB kitaplıklarını kullanır.
 
 Intel macOS'ta pikepdf kaynak koddan derlenir. Homebrew ile qpdf kurun, ardından kurulum komutundan önce `export CMAKE_PREFIX_PATH="$(brew --prefix qpdf)"`, `export CXXFLAGS="-I$CMAKE_PREFIX_PATH/include"` ve `export LDFLAGS="-L$CMAKE_PREFIX_PATH/lib"` çalıştırın.
 
