@@ -37,6 +37,8 @@ class App:
     def __init__(self, root, can_drop):
         self.root = root
         root.title(APP_NAME)
+        self.icon = tk.PhotoImage(file=str(Path(__file__).with_name("app-icon.png")))
+        root.iconphoto(True, self.icon)
         root.geometry("1100x750")
         root.minsize(850, 645)
         self.dark = system_dark()
@@ -109,11 +111,9 @@ class App:
         settings.columnconfigure(0, weight=1)
         ttk.Label(settings, text="Hedef küçültme", style="Heading.Card.TLabel").grid(row=0, sticky="w")
         ttk.Label(settings, textvariable=self.percent, style="Accent.Card.TLabel").grid(row=0, column=1, sticky="e")
-        slider = ttk.Scale(settings, from_=0, to=95, variable=self.settings, command=self.slider_changed)
-        slider.grid(row=1, columnspan=2, sticky="ew", pady=4)
-        slider.bind("<Left>", lambda _event: self.inc_slider(-1))
-        slider.bind("<Right>", lambda _event: self.inc_slider(1))
-        self.controls.append(slider)
+        self.slider = theme.ReductionSlider(settings, self.settings, self.slider_changed)
+        self.slider.grid(row=1, columnspan=2, sticky="ew", pady=(1, 2))
+        self.controls.append(self.slider)
         ttk.Label(settings, text="Otomatik · 1 MB altı", style="Muted.Card.TLabel").grid(row=2, sticky="w")
         ttk.Label(settings, text="%95", style="Muted.Card.TLabel").grid(row=2, column=1, sticky="e")
         raster = ttk.Checkbutton(settings, text="Gerekirse PDF sayfalarını görsele dönüştür",
@@ -180,6 +180,7 @@ class App:
 
     def set_theme(self):
         self.colors = theme.apply(self.root, self.tree, self.dark)
+        self.slider.apply(self.colors)
         self.theme_button.configure(text="☀  Açık tema" if self.dark else "☾  Koyu tema")
         self.draw_banner()
 
@@ -262,13 +263,6 @@ class App:
             self.tree.delete(*self.entries)
             self.entries.clear()
             self.schedule()
-
-    def inc_slider(self, delta):
-        if not self.exporting:
-            value = min(95, max(0, round(self.settings.get()) + delta))
-            self.settings.set(value)
-            self.slider_changed(value)
-        return "break"
 
     def slider_changed(self, value):
         level = round(float(value))
@@ -480,7 +474,7 @@ class App:
         x = self.root.winfo_rootx() + self.root.winfo_width() - toast.winfo_reqwidth() - 22
         y = self.root.winfo_rooty() + self.root.winfo_height() - toast.winfo_reqheight() - 48
         toast.geometry(f"+{max(0, x)}+{max(0, y)}")
-        toast.after(6500, lambda: toast.destroy() if toast.winfo_exists() else None)
+        self.root.after(6500, lambda: toast.destroy() if toast.winfo_exists() else None)
 
     def play_sound(self, generation):
         if not completion_sound(Path(self.temp.name) / "ding-dong.wav"):

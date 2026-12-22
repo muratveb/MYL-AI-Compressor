@@ -23,6 +23,8 @@ Sağ üstteki anahtarlar açık/koyu temayı ve tamamlanma zilini yönetir. Prog
 
 Kaynak koddan çalıştırmak için Python 3.14 ve Tk gereklidir. Windows ve macOS'ta Tk içeren Python, Linux'ta dağıtımın Tk bileşeni kullanılabilir.
 
+Intel macOS'ta pikepdf kaynak koddan derlenir. Homebrew ile qpdf kurun, ardından kurulum komutundan önce `export CMAKE_PREFIX_PATH="$(brew --prefix qpdf)"`, `export CXXFLAGS="-I$CMAKE_PREFIX_PATH/include"` ve `export LDFLAGS="-L$CMAKE_PREFIX_PATH/lib"` çalıştırın.
+
 ```sh
 python -m venv .venv
 # Windows PowerShell

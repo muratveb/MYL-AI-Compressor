@@ -11,6 +11,7 @@ parser.add_argument("--work", type=Path, default=Path("build"))
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
 args.work.mkdir(parents=True, exist_ok=True)
+icon = root / "myl_compressor" / "app-icon.png"
 options = [
     "--noconfirm", "--clean", "--name=MYL AI Compressor",
     f"--distpath={args.dist.resolve()}", f"--workpath={args.work.resolve()}",
@@ -19,7 +20,10 @@ options = [
     "--copy-metadata=Pillow", "--copy-metadata=pikepdf", "--copy-metadata=tkinterdnd2",
     f"--add-data={root / 'LICENSE.md'}:.",
     f"--add-data={root / 'THIRD_PARTY.md'}:.",
+    f"--add-data={icon}:myl_compressor",
 ]
+if sys.platform in {"darwin", "win32"}:
+    options.append(f"--icon={icon}")
 if sys.platform == "darwin":
     options += ["--onedir", "--windowed", "--osx-bundle-identifier=tr.com.muratyalcin.myl-ai-compressor"]
 elif sys.platform == "win32":

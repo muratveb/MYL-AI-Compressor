@@ -1,3 +1,4 @@
+import tkinter as tk
 from tkinter import ttk
 
 DARK = dict(bg="#0a1020", card="#142034", field="#0d1728", line="#30415a",
@@ -38,15 +39,13 @@ def apply(root, tree, dark):
     s.configure("TCheckbutton", background=p["card"], indicatorcolor=p["field"], focusthickness=1)
     s.map("TCheckbutton", background=[("active", p["card"])],
           indicatorcolor=[("selected", p["accent"])])
-    s.configure("Horizontal.TScale", background=p["accent"], troughcolor=p["field"],
-                sliderlength=22, sliderthickness=15, bordercolor=p["line"])
-    s.map("Horizontal.TScale", background=[("active", p["hover"])])
     s.configure("Horizontal.TProgressbar", background=p["accent"], troughcolor=p["line"],
                 lightcolor=p["accent"], darkcolor=p["accent"], bordercolor=p["line"])
     s.configure("Treeview", rowheight=32, background=p["card"], fieldbackground=p["field"],
                 bordercolor=p["line"], lightcolor=p["line"], darkcolor=p["line"])
-    s.configure("Treeview.Heading", background=p["field"], bordercolor=p["line"],
-                font=("TkDefaultFont", 10, "bold"), padding=(5, 5))
+    s.configure("Treeview.Heading", background=p["field"], bordercolor=p["line"], relief="flat",
+                lightcolor=p["field"], darkcolor=p["field"], font=("TkDefaultFont", 10, "bold"),
+                padding=(7, 6))
     s.map("Treeview.Heading", background=[("active", p["field"])])
     s.map("Treeview", background=[("selected", p["selected"])], foreground=[("selected", p["text"])])
     s.configure("Vertical.TScrollbar", background=p["line"], troughcolor=p["field"],
@@ -54,6 +53,68 @@ def apply(root, tree, dark):
     for tag, color in (("ready", "ok"), ("warning", "warn"), ("error", "error"), ("pending", "muted")):
         tree.tag_configure(tag, foreground=p[color])
     return p
+
+
+class ReductionSlider(tk.Canvas):
+    def __init__(self, parent, value, command):
+        super().__init__(parent, height=25, highlightthickness=0, bd=0, takefocus=True, cursor="hand2")
+        self.value = value
+        self.command = command
+        self.colors = LIGHT
+        self.hover = False
+        self.enabled = True
+        self.watch = value.trace_add("write", lambda *_args: self.draw())
+        self.bind("<Configure>", self.draw)
+        self.bind("<Destroy>", lambda _event: value.trace_remove("write", self.watch))
+        self.bind("<FocusIn>", self.draw)
+        self.bind("<FocusOut>", self.draw)
+        self.bind("<Enter>", lambda _event: self.set_hover(True))
+        self.bind("<Leave>", lambda _event: self.set_hover(False))
+        self.bind("<Button-1>", self.point)
+        self.bind("<B1-Motion>", self.point)
+        for key, change in (("Left", -1), ("Right", 1), ("Down", -1), ("Up", 1),
+                            ("Prior", 10), ("Next", -10), ("Home", -95), ("End", 95)):
+            self.bind(f"<{key}>", lambda _event, step=change: self.set_value(self.value.get() + step))
+
+    def apply(self, colors):
+        self.colors = colors
+        self.configure(background=colors["card"])
+        self.draw()
+
+    def state(self, flags):
+        self.enabled = "disabled" not in flags
+        self.configure(cursor="hand2" if self.enabled else "arrow", takefocus=self.enabled)
+        self.draw()
+
+    def set_hover(self, hover):
+        self.hover = hover
+        self.draw()
+
+    def set_value(self, value):
+        level = max(0, min(95, round(value)))
+        if self.enabled and level != self.value.get():
+            self.value.set(level)
+            self.command(level)
+        return "break"
+
+    def point(self, event):
+        if self.enabled:
+            self.focus_set()
+            self.set_value(95 * (event.x - 13) / max(1, self.winfo_width() - 26))
+
+    def draw(self, _event=None):
+        p = self.colors
+        end = max(14, self.winfo_width() - 13)
+        knob = 13 + (end - 13) * self.value.get() / 95
+        self.delete("track")
+        self.create_line(13, 12, end, 12, width=5, capstyle="round", fill=p["line"], tags="track")
+        accent = p["accent"] if self.enabled else p["muted"]
+        if knob > 13:
+            self.create_line(13, 12, knob, 12, width=5, capstyle="round", fill=accent, tags="track")
+        if self.enabled and (self.hover or self.focus_get() == self):
+            self.create_oval(knob - 12, 0, knob + 12, 24, fill=p["selected"], outline="", tags="track")
+        self.create_oval(knob - 8, 4, knob + 8, 20, fill=accent, outline="", tags="track")
+        self.create_oval(knob - 3, 9, knob + 3, 15, fill=p["ink"], outline="", tags="track")
 
 
 def draw_banner(canvas, window, colors, title):

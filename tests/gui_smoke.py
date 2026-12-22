@@ -22,7 +22,7 @@ def until(root, predicate, timeout=45):
 
 def main():
     with tempfile.TemporaryDirectory() as directory:
-        folder = Path(directory)
+        folder = Path(directory).resolve()
         source = folder / "Giriş"
         nested = source / "Çalışma"
         nested.mkdir(parents=True)
@@ -41,12 +41,12 @@ def main():
             assert ui.dark is not was_dark
             ui.add_paths([source])
             until(root, lambda: ui.finished)
-            original_result = next(result for result in ui.results.values() if result.source == path)
+            assert len(ui.results) == 2, ui.details
+            original_result = next(result for result in ui.results.values() if result.source.samefile(path))
             assert original_result.size < 1_000_000 and len(ui.results) == 2
-            ui.settings.set(82)
-            ui.slider_changed(82)
+            ui.slider.set_value(82)
             until(root, lambda: ui.finished)
-            new_result = next(result for result in ui.results.values() if result.source == path)
+            new_result = next(result for result in ui.results.values() if result.source.samefile(path))
             assert new_result.size < original_result.size and new_result.size <= new_result.target
             ui.output = folder / "Çıktılar"
             ui.sound_button.invoke()
