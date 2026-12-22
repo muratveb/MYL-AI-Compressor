@@ -2,6 +2,12 @@
 
 Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
+## 0.3.0
+
+- **2026-12-22T21:55:00+03:00** — Dosya başlığı ve boyutuyla çalışan sırayla analiz, kullanıcı tarafından başlatılan sıkıştırma ve bağımsız işlem tamamlandı bildirimi eklendi.
+- **2026-12-22T21:59:00+03:00** — Çevrimdışı PDF/görsel dönüşümü, sayfa bazında çıktı, pencere opaklığı ve bağlantılı telif satırı eklendi. İlk açılışta sistem dilini izleyen 30 arayüz dili ve Windows kurulum sihirbazı eklendi.
+- **2026-12-22T22:05:00+03:00** — Sentetik belgelerle ekran görüntülü tanıtım sayfası hazırlandı. Başarılı ana dal Windows derlemelerinin kurulum dosyasıyla ve değişiklik notlarıyla otomatik GitHub sürümü oluşturması yapılandırıldı. Linux ve macOS paketleri başarıyla derlendiklerinde aynı sürüme eklenir.
+
 ## 0.2.0
 
 - **2026-12-22T21:24:40+03:00** — Arayüz Qt ile yeniden tasarlandı. Çerçevesiz ana pencere, özel başlık çubuğu, dosya seçici, Ayarlar, Hakkında ve bildirim arayüzü eklendi. Hakkında ekranındaki SGK metni kaldırıldı.

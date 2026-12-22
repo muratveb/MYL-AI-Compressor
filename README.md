@@ -5,11 +5,11 @@ MYL AI Compressor, SGK'ya yüklenmek üzere PDF ve görselleri bilgisayarınızd
 ## Kullanım
 
 1. **Dosya ekle** ile bir veya birden çok dosya seçin. **Klasör ekle** ile alt klasörler de taranır. Dosya ve klasörleri uygulamaya sürükleyip bırakabilirsiniz.
-2. **Hedef küçültme** kaydırıcısını ayarlayın. **%0 · Otomatik** boyut sınırını hedefler. Örneğin %40, 800 KB'lık bir dosya için en çok 480 KB'lık çıktı ister. Her denemeden sonra tabloda gerçek deneme boyutu ve küçülme yüzdesi görünür. Hedef yüzdesi aşılsa bile 1 MB altındaki en küçük uygun deneme saklanabilir. Kaydırıcı hareketinden sonra yeni ölçümler arka planda hazırlanır.
+2. Analiz girişleri sırayla kontrol eder. Tablodaki `≤` değerleri hedef boyuttur. **Sıkıştırmaya başla** düğmesinden sonra ölçülmüş çıktı boyutu görünür. **Format dönüştürme** modunda çıktı türünü seçip **Dönüştürmeye başla**'ya basın. Bir PDF'nin sayfaları ayrı görseller olarak kaydedilir. Her çıktı dosyası 1 MB sınırına tabidir.
 3. Bir satırı seçip **Önizlemeyi aç** ile deneme çıktısını uygulama içinde inceleyin. Çok sayfalı çıktılarda sayfalar arasında geçebilirsiniz. Özellikle **İleri PDF** satırlarında küçük yazıları ve barkodları kontrol edin.
 4. Kaydedilecek dosyaları tablonun solundaki kutularda işaretleyin. **Klasöre kopyala** seçeneğiyle çıktılara `_myl` eklenir ve alt klasör yapısı korunur. **İlgili dosyanın üzerine yaz** seçeneğiyle onaydan sonra işaretli dosyalar özgün konumlarında değiştirilir. Aynı içerikte kalan kaynakların üzerine yazılmaz. Kaydedilen dosyanın bayt sayısı ölçülen denemeyle aynıdır.
 
-**Ayarlar** ekranında 10 renk temasından birini seçebilir ve açık, koyu veya sistem görünümünü kullanabilirsiniz. İlk açılışta sistem teması okunur. Algılanamayan temalarda açık görünüm kullanılır. Tema ve zil tercihleri saklanır. Kaydetme sonunda sonuç bildirimi görünür. Zil etkinse iki tonlu ses çalar.
+**Ayarlar** ekranında 10 renk teması, açık/koyu görünüm ve 30 dil seçeneği bulunur. İlk açılışta işletim sistemi dili kullanılır. Desteklenmeyen diller ve eksik yardımcı çeviriler İngilizceye döner. İşlem bitince bildirim görünür. Sağ alttaki opaklık ayarında %0 seçilirse pencere beş saniye sonra yeniden görünür.
 
 ## Dosya türleri ve kalite
 
@@ -21,7 +21,7 @@ MYL AI Compressor, SGK'ya yüklenmek üzere PDF ve görselleri bilgisayarınızd
 
 [GitHub sürümleri](https://github.com/muratveb/MYL-AI-Compressor/releases) etiketli paketleri, [GitHub Actions](https://github.com/muratveb/MYL-AI-Compressor/actions) ise derleme çıktılarını gösterir. Windows paketi x64, macOS paketleri Apple silicon ve Intel, Linux paketi x64 içindir. Paketleri arşivden çıkartın. Linux paketi bir masaüstü oturumu gerektirir. macOS paketi Apple noter onayına sahip olmayabilir.
 
-Windows paketi kurulum gerektirmeyen tek bir EXE içerir. Kaynak koddan çalıştırmak için Python 3.14 gereklidir. Arayüzün Qt bağımlılığı `requirements.txt` ile kurulur. Linux'ta Qt, masaüstü ortamının EGL, OpenGL ve XCB kitaplıklarını kullanır.
+Windows x64 için `MYL-AI-Compressor-Setup.exe` çevrimdışı ve geçerli kullanıcıya kurulur. Kurulum dili Windows arayüz dilinden seçilir. Kaynak koddan çalışmak için Python 3.14 gerekir. Linux'ta Qt, EGL, OpenGL ve XCB kitaplıklarını kullanır.
 
 Intel macOS'ta pikepdf kaynak koddan derlenir. Homebrew ile qpdf kurun, ardından kurulum komutundan önce `export CMAKE_PREFIX_PATH="$(brew --prefix qpdf)"`, `export CXXFLAGS="-I$CMAKE_PREFIX_PATH/include"` ve `export LDFLAGS="-L$CMAKE_PREFIX_PATH/lib"` çalıştırın.
 
@@ -41,4 +41,4 @@ Geliştirme ve yerel paketleme için aynı ortamda `requirements-build.txt` bağ
 
 **© 2026 Murat Yalçın - www.muratyalcin.com.tr.** Tüm hakları saklıdır.
 
-[Değişiklik günlüğü](CHANGELOG.md) · [Telif](LICENSE.md) · [Üçüncü taraf lisansları](THIRD_PARTY.md)
+[Ekran görüntülü tanıtım](https://muratveb.github.io/MYL-AI-Compressor/) · [Değişiklik günlüğü](CHANGELOG.md) · [Telif](LICENSE.md) · [Üçüncü taraf lisansları](THIRD_PARTY.md)

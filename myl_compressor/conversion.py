@@ -1,0 +1,147 @@
+"""Convert one input at a time, with one decoded page resident at a time."""
+from __future__ import annotations
+
+from contextlib import closing
+from dataclasses import dataclass
+from pathlib import Path
+
+import pikepdf
+import pypdfium2 as pdfium
+from PIL import Image, ImageOps
+
+from .engine import Cancelled, JobError, Result, export, fingerprint, prepare
+
+FORMATS = {
+    "JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "AVIF": ".avif",
+    "TIFF": ".tiff", "BMP": ".bmp", "GIF": ".gif", "PDF": ".pdf",
+}
+
+
+@dataclass(frozen=True)
+class Converted:
+    source: Path
+    stamp: tuple
+    original_size: int
+    files: tuple[tuple[Result, Path], ...]
+
+    @property
+    def size(self):
+        return sum(result.size for result, _ in self.files)
+
+    @property
+    def prepared(self):
+        return self.files[0][0].prepared
+
+    @property
+    def method(self):
+        return self.files[0][0].prepared.suffix[1:].upper()
+
+    def save(self, folder: Path):
+        if fingerprint(self.source) != self.stamp:
+            raise JobError("The source file changed. Add it again.")
+        saved = []
+        try:
+            for result, relative in self.files:
+                saved.append(export(result, folder, relative))
+        except (JobError, OSError):
+            for path in saved:
+                path.unlink(missing_ok=True)
+            raise
+        return saved[0] if len(saved) == 1 else saved[0].parent
+
+
+def render_pdf(path, check):
+    with pdfium.PdfDocument(path) as document:
+        for index in range(len(document)):
+            check()
+            with closing(document[index]) as page:
+                width, height = page.get_size()
+                scale = min(150 / 72, 3072 / max(width, height))
+                with closing(page.render(scale=scale, draw_annots=True)) as bitmap:
+                    yield bitmap.to_pil().copy()
+
+
+def read_images(path, check):
+    with Image.open(path) as document:
+        for index in range(getattr(document, "n_frames", 1)):
+            check()
+            document.seek(index)
+            if document.width * document.height > 30_000_000:
+                raise JobError("The image exceeds the 30 megapixel conversion limit.")
+            yield ImageOps.exif_transpose(document)
+
+
+def pixels(frame, format_name):
+    if format_name in ("JPEG", "PDF", "BMP"):
+        if frame.has_transparency_data:
+            alpha = frame.convert("RGBA")
+            background = Image.new("RGB", alpha.size, "white")
+            background.paste(alpha, mask=alpha.getchannel("A"))
+            return background
+        return frame.convert("RGB")
+    if frame.mode in ("CMYK", "I", "F", "I;16") and format_name in ("WEBP", "AVIF", "GIF"):
+        return frame.convert("RGB")
+    return frame
+
+
+def save_frame(frame, output, format_name):
+    options = {
+        "JPEG": {"quality": 94, "subsampling": 0},
+        "WEBP": {"quality": 91, "method": 3},
+        "AVIF": {"quality": 88, "speed": 7},
+        "PDF": {"resolution": 150, "quality": 90},
+        "TIFF": {"compression": "tiff_adobe_deflate"},
+    }.get(format_name, {})
+    pixels(frame, format_name).save(output, format=format_name, **options)
+
+
+def convert(source, relative, scratch, format_name, cancelled) -> Converted:
+    def check():
+        if cancelled():
+            raise Cancelled()
+
+    stamp = fingerprint(source)
+    suffix = FORMATS[format_name]
+    pdf_source = source.suffix.lower() == ".pdf"
+    if pdf_source and format_name == "PDF":
+        raise JobError("Choose an image format for a PDF source.")
+    generated = []
+    output_pdf = scratch / "converted.pdf"
+    frames = render_pdf(source, check) if pdf_source else read_images(source, check)
+    with closing(frames):
+        if format_name == "PDF":
+            with pikepdf.Pdf.new() as combined:
+                for frame in frames:
+                    check()
+                    one_page = scratch / "page.pdf"
+                    save_frame(frame, one_page, "PDF")
+                    with pikepdf.Pdf.open(one_page) as page_pdf:
+                        combined.pages.extend(page_pdf.pages)
+                    one_page.unlink()
+                if not combined.pages:
+                    raise JobError("No pages were found.")
+                combined.save(output_pdf)
+            generated.append(output_pdf)
+        else:
+            for index, frame in enumerate(frames, 1):
+                check()
+                target = scratch / f"page-{index}{suffix}"
+                save_frame(frame, target, format_name)
+                generated.append(target)
+    if not generated:
+        raise JobError("No pages were found.")
+    results = []
+    multiple = len(generated) > 1
+    stamp_suffix = "converted"
+    check()
+    for index, path in enumerate(generated, 1):
+        check()
+        prepared = scratch / f"output-{index}"
+        prepared.mkdir()
+        actual = prepare(path, prepared, 0, True, cancelled)
+        page_suffix = f"_p{index:03}" if multiple else ""
+        name = relative.with_name(f"{relative.stem}_{stamp_suffix}{page_suffix}{suffix}")
+        results.append((actual, name))
+    if fingerprint(source) != stamp:
+        raise JobError("The source file changed. Add it again.")
+    return Converted(source, stamp, stamp[0], tuple(results))

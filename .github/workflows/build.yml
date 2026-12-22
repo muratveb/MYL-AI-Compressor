@@ -3,7 +3,6 @@ name: Desktop builds
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -11,13 +10,75 @@ permissions:
   contents: read
 
 jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+      - run: python -m pip install -r requirements-build.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python -m tests.gui_smoke
+      - run: python package_app.py
+      - name: Build and test the offline installer
+        shell: pwsh
+        run: |
+          choco install nsis.portable --version=3.13.0 --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $compiler = Get-Command makensis.exe -ErrorAction SilentlyContinue
+          if ($compiler) { $makensis = $compiler.Source }
+          else {
+            $makensis = (Get-ChildItem "$env:ChocolateyInstall/lib/nsis.portable/tools" -Recurse -Filter makensis.exe |
+              Select-Object -First 1).FullName
+          }
+          $version = python -c "from myl_compressor import VERSION; print(VERSION)"
+          & $makensis /INPUTCHARSET UTF8 "/DAPP_VERSION=$version" "/DAPP_DIRECTORY=$PWD/dist/MYL AI Compressor" "/DOUTPUT_FILE=$PWD/dist/MYL-AI-Compressor-Setup.exe" installer/setup.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $smokeDir = Join-Path $env:RUNNER_TEMP 'myl setup smoke'
+          $installed = Start-Process -FilePath 'dist/MYL-AI-Compressor-Setup.exe' -ArgumentList "/S /TESTINSTALL /D=$smokeDir" -WindowStyle Hidden -Wait -PassThru
+          if ($installed.ExitCode -ne 0 -or !(Test-Path -LiteralPath "$smokeDir/MYL AI Compressor.exe")) {
+            throw 'Installer smoke test failed.'
+          }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows-x64-setup
+          path: dist/MYL-AI-Compressor-Setup.exe
+          if-no-files-found: error
+      - name: Publish the build and its change history
+        id: release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = python -c "from myl_compressor import VERSION; print(VERSION)"
+          $tag = "v$version-build.$env:GITHUB_RUN_NUMBER"
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          gh release view "$tag" --repo "$env:GITHUB_REPOSITORY" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "$tag" 'dist/MYL-AI-Compressor-Setup.exe' --clobber --repo "$env:GITHUB_REPOSITORY"
+          } else {
+            $notes = Join-Path $env:RUNNER_TEMP 'myl-release-notes.md'
+            $current = (Get-Content -Raw -Encoding UTF8 CHANGELOG.md) -split '(?m)^## '
+            $current[1] | Set-Content -LiteralPath $notes -Encoding utf8
+            gh release create "$tag" 'dist/MYL-AI-Compressor-Setup.exe' --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "MYL AI Compressor $version · Build $env:GITHUB_RUN_NUMBER" --notes-file "$notes" --generate-notes
+          }
+          exit $LASTEXITCODE
+
   desktop:
+    needs: windows
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: windows-latest
-            asset: windows-x64
           - runner: macos-15
             asset: macos-arm64
           - runner: macos-15-intel
@@ -51,24 +112,19 @@ jobs:
       - run: python -m pip install -r requirements-build.txt
       - run: python -m unittest discover -s tests -v
       - name: Smoke test the desktop interface
-        if: runner.os != 'Linux'
+        if: runner.os == 'macOS'
         run: python -m tests.gui_smoke
       - name: Smoke test the desktop interface on Linux
         if: runner.os == 'Linux'
         run: xvfb-run -a python -m tests.gui_smoke
       - run: python package_app.py
-      - name: Archive Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: Compress-Archive -Path 'dist/MYL AI Compressor.exe', 'LICENSE.md', 'THIRD_PARTY.md', 'licenses' -DestinationPath 'MYL-AI-Compressor-${{ matrix.asset }}.zip'
       - name: Archive macOS
         if: runner.os == 'macOS'
         run: |
-          cp -R LICENSE.md THIRD_PARTY.md licenses dist/
-          cd dist
-          mkdir bundle
-          mv 'MYL AI Compressor.app' LICENSE.md THIRD_PARTY.md licenses bundle/
-          ditto -c -k --sequesterRsrc bundle '../MYL-AI-Compressor-${{ matrix.asset }}.zip'
+          mkdir dist/bundle
+          mv 'dist/MYL AI Compressor.app' dist/bundle/
+          cp -R LICENSE.md THIRD_PARTY.md licenses dist/bundle/
+          ditto -c -k --sequesterRsrc dist/bundle 'MYL-AI-Compressor-${{ matrix.asset }}.zip'
       - name: Archive Linux
         if: runner.os == 'Linux'
         run: |
@@ -79,19 +135,9 @@ jobs:
           name: ${{ matrix.asset }}
           path: MYL-AI-Compressor-${{ matrix.asset }}.*
           if-no-files-found: error
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: desktop
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          path: release
-          merge-multiple: true
-      - name: Publish release
+      - name: Attach platform package to the build release
+        if: needs.windows.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag
+          BUILD_TAG: ${{ needs.windows.outputs.tag }}
+        run: gh release upload "$BUILD_TAG" MYL-AI-Compressor-* --repo "$GITHUB_REPOSITORY" --clobber

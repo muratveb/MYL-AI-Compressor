@@ -23,13 +23,14 @@ options = [
     f"--add-data={root / 'THIRD_PARTY.md'}:.",
     f"--add-data={root / 'licenses'}:licenses",
     f"--add-data={icon}:myl_compressor",
+    f"--add-data={root / 'myl_compressor' / 'locales.tsv'}:myl_compressor",
 ]
 if sys.platform in {"darwin", "win32"}:
     options.append(f"--icon={icon}")
 if sys.platform == "darwin":
     options += ["--onedir", "--windowed", "--osx-bundle-identifier=tr.com.muratyalcin.myl-ai-compressor"]
 elif sys.platform == "win32":
-    options += ["--onefile", "--windowed"]
+    options += ["--onedir", "--windowed"]
 else:
     options += ["--onefile"]
 run([*options, str(root / "run.py")])

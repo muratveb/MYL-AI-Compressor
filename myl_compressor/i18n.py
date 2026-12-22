@@ -1,0 +1,134 @@
+"""Offline interface localization. Turkish strings are stable catalog keys."""
+import csv
+from pathlib import Path
+
+from PySide6.QtCore import QLocale, Qt
+
+LANGUAGES = {
+    "tr": "Türkçe", "en": "English", "de": "Deutsch", "fr": "Français",
+    "es": "Español", "it": "Italiano", "pt": "Português", "nl": "Nederlands",
+    "ru": "Русский", "uk": "Українська", "pl": "Polski", "cs": "Čeština",
+    "ro": "Română", "hu": "Magyar", "sv": "Svenska", "da": "Dansk", "fi": "Suomi",
+    "el": "Ελληνικά", "bg": "Български", "sr": "Српски", "ar": "العربية",
+    "he": "עברית", "fa": "فارسی", "hi": "हिन्दी", "id": "Bahasa Indonesia",
+    "vi": "Tiếng Việt", "th": "ไทย", "zh": "简体中文", "ja": "日本語", "ko": "한국어",
+}
+RTL = frozenset({"ar", "fa", "he"})
+LANGUAGE = "tr"
+
+CORE = (
+    ("Ayarlar", "Settings"), ("Hakkında", "About"), ("Dosya sıkıştırma", "File compression"),
+    ("Dosya ekle", "Add files"), ("Klasör ekle", "Add folder"), ("Dosyalar", "Files"),
+    ("Seçileni kaldır", "Remove selected"), ("Temizle", "Clear"),
+    ("Dosyaları veya klasörü bırakın", "Drop files or a folder"),
+    ("Dosya", "File"), ("Özgün", "Original"), ("Çıktı", "Output"),
+    ("Kazanç", "Reduction"), ("Durum", "Status"), ("Önizlemeyi aç", "Open preview"),
+    ("İşlem", "Operation"), ("Sıkıştırma", "Compression"), ("Format dönüştürme", "Format conversion"),
+    ("Hedef küçültme", "Target reduction"), ("Otomatik", "Automatic"),
+    ("Kaydetme yöntemi", "Save method"), ("Klasöre kopyala", "Copy to folder"),
+    ("İlgili dosyanın üzerine yaz", "Overwrite source file"), ("Çıktı klasörü seç", "Choose output folder"),
+    ("Klasörü aç", "Open folder"), ("Çıktıları kaydet", "Save outputs"),
+    ("Sıkıştırmaya başla", "Start compression"), ("Dönüştürmeye başla", "Start conversion"),
+    ("Opaklık", "Opacity"), ("Görünüm", "Appearance"), ("Sisteme uy", "Use system setting"),
+    ("Açık", "Light"), ("Koyu", "Dark"), ("Renk teması", "Color theme"),
+    ("Bildirimler", "Notifications"), ("Dil", "Language"), ("Kapat", "Close"),
+    ("Bekliyor", "Queued"), ("Analiz edildi", "Analyzed"), ("İşleniyor…", "Processing…"),
+    ("Hazır", "Ready"), ("Hazırlanamadı", "Failed"), ("Kaydedildi", "Saved"),
+    ("İşlem tamamlandı", "Processing complete"), ("Vazgeç", "Cancel"), ("Üzerine yaz", "Overwrite"),
+    ("Çıktı önizlemesi", "Output preview"), ("Önceki", "Previous"), ("Sonraki", "Next"),
+    ("Aç", "Open"), ("Seç", "Select"), ("Çıktı klasörü", "Output folder"),
+)
+ENGLISH = dict(CORE) | {
+    "PDF ve görselleri çevrimdışı küçültün ve dönüştürün.": "Compress and convert PDF files and images offline.",
+    "PDF, JPG, PNG, WebP ve diğer görseller": "PDF, JPG, PNG, WebP and other images",
+    "Dosya ekleyerek başlayın.": "Add files to get started.",
+    "Çıktı klasörü seçilmedi": "No output folder selected",
+    "Gerekirse PDF’yi görsele dönüştür": "Rasterize PDF pages if needed",
+    "Kaydetme tamamlandığında ding-dong çal": "Play a chime when processing completes",
+    "Dil değişikliği sonraki açılışta uygulanır.": "The language changes the next time the app opens.",
+    "Sistem dili": "System language",
+    "Dosyalar eklenme sırasıyla analiz ediliyor…": "Analyzing files in the order added…",
+    "Analiz tamamlandı · {ready}/{total} dosya hazır.": "Analysis complete · {ready}/{total} files ready.",
+    "Dosyalar dönüştürülüyor…": "Converting files…",
+    "Dosyalar sıkıştırılıyor…": "Compressing files…",
+    "Hazırlanan çıktıları önizleyebilir veya kaydedebilirsiniz.": "Preview or save the prepared outputs.",
+    "İşaretli dosyalar kaydedilir.": "Checked files will be saved.",
+    "Yeni kopyalar seçilen çıktı klasörüne kaydedilir.": "New copies are saved to the selected output folder.",
+    "İşaretli dosyalar kendi konumlarında değiştirilir.": "Checked files will be replaced in their original locations.",
+    "İşaretli dosyaların sıkıştırılmış sürümleri özgün dosyaların yerine geçecek. Bu işlem uygulamadan geri alınamaz.":
+        "Compressed versions will replace checked source files. This cannot be undone in the app.",
+    "Dosyaların üzerine yaz": "Overwrite files", "{count} dosya değiştirilecek": "{count} files will be replaced",
+    "Bu dosyayı kaydet": "Save this file", "Kaydedilecek dosyaları işaretleyin.": "Check the files to save.",
+    "Çıktı formatı": "Output format", "Hedef küçültme yüzdesi": "Target reduction percentage",
+    "Bildirim sesi": "Notification sound", "Bildirim sesi açık": "Notification sound on",
+    "Bildirim sesi kapalı": "Notification sound off", "Bildirimi kapat": "Dismiss notification",
+    "Simge durumuna küçült": "Minimize", "Ekranı kapla / geri yükle": "Maximize / restore",
+    "Pencereyi yeniden boyutlandır": "Resize window", "Pencere opaklığı": "Window opacity",
+    "0% görünüm 5 saniye sonra geri yüklenir. Esc tam opaklığa döner.":
+        "At 0%, visibility returns after 5 seconds. Esc restores full opacity.",
+    "Telif Hakları Murat Yalçın'a aittir.": "Copyright belongs to Murat Yalçın.",
+    "Tüm hakları saklıdır.": "All rights reserved.", "Web sitesini aç": "Open website",
+    "Sürüm {version} · Masaüstü uygulaması": "Version {version} · Desktop app",
+    "{count} dosya": "{count} files", "1 MB sınırı": "1 MB limit", "Analiz başarısız": "Analysis failed",
+    "Dosya başlığı ve boyutu kontrol edildi. Çıktı işlemden sonra ölçülür.":
+        "File header and size checked. Output is measured after processing.",
+    "{count} çıktı · {format} · {size}": "{count} outputs · {format} · {size}",
+    "Hedefin üzerinde": "Above target", "Kaydedilemedi": "Save failed",
+    "Kaynak zaten uygun": "Source already fits", "Üzerine yazıldı": "Replaced",
+    "Kaydetme konumu · özgün dosyalar": "Save location · source files",
+    "Dosyalar kaydediliyor…": "Saving files…",
+    "İşlem bitti · {saved} dosya kaydedildi": "Complete · {saved} files saved",
+    "{failed} dosya kaydedilemedi.": "{failed} files could not be saved.",
+    "{unchanged} dosya zaten sınır içindeydi.": "{unchanged} files were already under the limit.",
+    "Tüm çıktılar 1 MB sınırının altında.": "All outputs are under 1 MB each.",
+    "Önizleme açılamadı": "Could not open preview",
+    "Bu sayfanın önizlemesi oluşturulamadı.": "Could not preview this page.",
+    "İşlem sürüyor": "Processing", "İşlem tamamlandığında pencereyi kapatabilirsiniz.": "Close the window after processing.",
+    "Konum:": "Location:", "Klasör:": "Folder:", "Dosya adı:": "File name:",
+    "Dosya türü:": "File type:", "Tüm dosyalar": "All files", "PDF ve görseller": "PDF and images",
+    "Yeni dosya eklenmedi": "No new files added",
+    "Desteklenen dosyaları seçin veya zaten listede olup olmadığını kontrol edin.":
+        "Choose supported files or check whether they are already listed.",
+    "Çıktı klasörü açılamadı": "Could not open output folder",
+    "Gelişmiş PDF sıkıştırması metin seçimini ve aramayı kaldırabilir.": "Advanced PDF compression may remove text selection and search.",
+}
+
+
+def load_catalogs():
+    path = Path(__file__).with_name("locales.tsv")
+    with path.open(encoding="utf-8", newline="") as stream:
+        catalogs = {}
+        for code, *text in csv.reader(stream, delimiter="\t"):
+            if len(text) not in (37, len(CORE)):
+                raise ValueError(f"{code}: invalid catalog length {len(text)}")
+            catalogs[code] = {key: value for (key, _), value in zip(CORE, text)}
+        return catalogs
+
+
+CATALOGS = load_catalogs()
+
+
+def default_language(preferences="system", locale=None):
+    if preferences in LANGUAGES:
+        return preferences
+    current = locale or QLocale.system()
+    for name in (*current.uiLanguages(), current.name()):
+        code = name.replace("_", "-").split("-")[0].lower()
+        if code in LANGUAGES:
+            return code
+    return "en"
+
+
+def set_language(code):
+    global LANGUAGE
+    LANGUAGE = code
+
+
+def direction_for(code):
+    return Qt.LayoutDirection.RightToLeft if code in RTL else Qt.LayoutDirection.LeftToRight
+
+
+def tr(text):
+    if LANGUAGE == "tr":
+        return text
+    return CATALOGS.get(LANGUAGE, {}).get(text, ENGLISH.get(text, text))

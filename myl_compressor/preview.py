@@ -39,7 +39,7 @@ def show_preview(parent, result):
     row.addWidget(button("Kapat", dialog.accept, "primary"))
     dialog.content.addLayout(row)
 
-    pdf = result.source.suffix.lower() == ".pdf"
+    pdf = result.prepared.suffix.lower() == ".pdf"
     with (pdfium.PdfDocument(result.prepared) if pdf else Image.open(result.prepared)) as document:
         pages = len(document) if pdf else getattr(document, "n_frames", 1)
 

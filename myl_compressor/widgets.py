@@ -5,10 +5,11 @@ from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath
 from PySide6.QtWidgets import (
     QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton, QTreeView, QVBoxLayout, QWidget,
 )
+from .i18n import tr
 
 
 def label(text="", role=""):
-    widget = QLabel(text)
+    widget = QLabel(tr(text))
     widget.setProperty("role", role)
     widget.setTextFormat(Qt.TextFormat.PlainText)
     return widget
@@ -24,10 +25,10 @@ def box(role, direction=QVBoxLayout, padding=16, spacing=10):
 
 
 def button(text, action, role="", tooltip=""):
-    widget = QPushButton(text)
+    widget = QPushButton(tr(text))
     widget.setProperty("role", role)
     widget.setCursor(Qt.CursorShape.PointingHandCursor)
-    widget.setToolTip(tooltip)
+    widget.setToolTip(tr(tooltip))
     widget.clicked.connect(action)
     return widget
 
@@ -141,7 +142,7 @@ class Modal(QDialog):
     def __init__(self, parent, title, width=510):
         super().__init__(parent, Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setWindowTitle(title)
+        self.setWindowTitle(tr(title))
         self.resize(width, 1)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -175,7 +176,7 @@ class Modal(QDialog):
 
 def choose_paths(parent, title, initial, mode, filters=None):
     dialog = Modal(parent, title, width=820)
-    chooser = QFileDialog(dialog, title, str(initial))
+    chooser = QFileDialog(dialog, tr(title), str(initial))
     chooser.setOption(QFileDialog.Option.DontUseNativeDialog)
     chooser.setWindowFlags(Qt.WindowType.Widget)
     chooser.setFileMode(mode)
@@ -190,7 +191,7 @@ def choose_paths(parent, title, initial, mode, filters=None):
         (QFileDialog.DialogLabel.Accept, "Seç" if mode == QFileDialog.FileMode.Directory else "Aç"),
         (QFileDialog.DialogLabel.Reject, "Vazgeç"),
     ):
-        chooser.setLabelText(key, caption)
+        chooser.setLabelText(key, tr(caption))
     if filters:
         chooser.setNameFilters(filters)
     tree = chooser.findChild(QTreeView, "treeView")

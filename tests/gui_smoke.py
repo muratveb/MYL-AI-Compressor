@@ -41,6 +41,7 @@ def main():
         small_path = source / "small.jpg"
         Image.new("RGB", (120, 80), "#abc").save(small_path)
         preferences = QSettings(str(folder / "preferences.ini"), QSettings.Format.IniFormat)
+        preferences.setValue("appearance/language", "tr")
         ui = app.App(preferences)
         sounds = []
         app.completion_sound = lambda path: sounds.append(path) or True
@@ -55,16 +56,22 @@ def main():
                     assert ui.colors["strong"] == getattr(item, mode)
             assert preferences.value("appearance/mode") == "dark"
             ui.add_paths([source])
+            until(lambda: ui.analysed)
+            assert not ui.results and not ui.finished
+            ui.set_sound(False)
+            ui.start_button.click()
             until(lambda: ui.finished)
             assert len(ui.results) == 2, ui.details
             first = next(result for result in ui.results.values() if result.source.samefile(path))
             assert first.size < 1_000_000
             ui.slider.setValue(82)
+            until(lambda: ui.analysed)
+            assert not ui.results
+            ui.start_button.click()
             until(lambda: ui.finished)
             key, result = next((key, result) for key, result in ui.results.items() if result.source.samefile(path))
             assert result.size < first.size and result.size <= result.target
             ui.output = folder / "Çıktılar"
-            ui.toggle_sound()
             ui.save_button.click()
             until(lambda: not ui.exporting and ui.toast.isVisible())
             assert not sounds
