@@ -55,14 +55,14 @@ def compress_image(source: Path, candidate: Path, already_fits: bool, check, con
         # Avoid carrying a stale EXIF orientation into a transformed image.
         image.info.pop("exif", None)
 
-        def save(frame, method, **options):
+        def save(frame, description, **options):
             check()
             if icc and frame.mode == image.mode and fmt in {"JPEG", "PNG", "WEBP", "TIFF", "AVIF"}:
                 options["icc_profile"] = icc
             if dpi and fmt in {"JPEG", "PNG", "TIFF", "BMP"}:
                 options["dpi"] = dpi
             frame.save(candidate, format=fmt, **options)
-            return consider(method)
+            return consider(description)
 
         lossless = {
             "PNG": {"optimize": True}, "WEBP": {"lossless": True, "method": 5, "exact": True},

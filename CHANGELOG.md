@@ -2,6 +2,10 @@
 
 Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
+## 0.1.1
+
+- **2026-12-22T21:04:00+03:00** — WebP kodlayıcısına iletilen yöntem parametresinin ad çakışması giderildi ve tekrarını önleyen test eklendi. AVIF, WebP, GIF, BMP, JPE ve JFIF için ek Windows sıkıştırma kontrolleri yapıldı.
+
 ## 0.1.0
 
 - **2026-12-22T20:44:00+03:00** — Proje adı MYL AI Compressor olarak belirlendi ve herkese açık GitHub deposu açıldı. Murat Yalçın telif bildirimi ve proje web sitesi eklendi.

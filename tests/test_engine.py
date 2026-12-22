@@ -63,6 +63,15 @@ class CompressionTests(unittest.TestCase):
             self.assertTrue(output.has_transparency_data)
             output.load()
 
+    def test_webp_encoder_accepts_its_method_option(self):
+        source = self.root / "color.webp"
+        self.noise(size=(640, 480)).save(source, quality=95, method=4)
+        result = prepare(source, self.scratch, 40, False)
+        self.assertLessEqual(result.size, result.target)
+        with Image.open(result.prepared) as output:
+            self.assertEqual(output.format, "WEBP")
+            output.load()
+
     def test_multipage_tiff_keeps_all_pages(self):
         source = self.root / "scans.tiff"
         images = [Image.new("RGB", (900, 700), color) for color in ("white", "blue", "green")]
