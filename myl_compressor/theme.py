@@ -111,11 +111,25 @@ def stylesheet(c: dict[str, str]) -> str:
     QPushButton:checked {{ background: {c['selected']}; border-color: {c['strong']}; }}
     QLineEdit, QComboBox {{ background: {c['raised']}; border: 1px solid {c['line']};
                             padding: 6px; border-radius: 7px; }}
+    QComboBox[role="picker"] {{ padding: 4px 28px; border-radius: 9px; color: {c['text']};
+                                 font-weight: 650; }}
+    QComboBox[role="picker"]:hover, QComboBox[role="picker"]:on,
+    QComboBox[role="picker"]:focus {{ border-color: {c['strong']}; background: {c['hover']}; }}
+    QComboBox[role="picker"]::drop-down {{ border: 0; width: 26px; background: transparent; }}
+    QComboBox[role="picker"]::down-arrow {{ image: none; width: 0; height: 0; }}
+    QComboBox[role="picker"] QAbstractItemView {{ border: 1px solid {c['line']}; padding: 4px;
+                                                  outline: 0; }}
+    QLabel[role="legal"] {{ color: {c['muted']}; font-size: 12px; }}
+    QLabel[role="credit"] {{ color: {c['strong']}; font-size: 12px; font-weight: 700; }}
+    QLabel[role="legalLink"] {{ color: {c['strong']}; font-size: 12px; }}
+    QFrame[role="legalRule"] {{ background: {c['line']}; max-width: 1px; min-width: 1px;
+                                 max-height: 12px; min-height: 12px; }}
     QMenu, QAbstractItemView {{ background: {c['panel']}; color: {c['text']};
                                 selection-background-color: {c['selected']}; }}
     QTableWidget {{ background: {c['panel']}; alternate-background-color: {c['raised']};
                     border: 0; selection-background-color: {c['selected']}; outline: 0; }}
     QTableWidget::item {{ border: 0; padding: 4px 6px; }}
+    QTableWidget::item:selected {{ color: {c['text']}; background: {c['selected']}; }}
     QTableWidget::indicator, QCheckBox::indicator {{
         width: 16px; height: 16px; background: {c['raised']};
         border: 1px solid {c['dim']}; border-radius: 4px;

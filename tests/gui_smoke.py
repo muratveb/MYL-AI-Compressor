@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 from PySide6.QtCore import QSettings, Qt, QTimer
-from PySide6.QtWidgets import QApplication, QDialog, QPushButton
+from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QPushButton
 
 from myl_compressor import app, theme
 
@@ -64,6 +64,28 @@ def main():
             assert len(ui.results) == 2, ui.details
             first = next(result for result in ui.results.values() if result.source.samefile(path))
             assert first.size < 1_000_000
+            ui.set_neon(True)
+            angle = ui.neon.angle
+            until(lambda: ui.neon.angle != angle)
+            ui.set_neon(False)
+            assert not ui.neon.timer.isActive()
+
+            def test_language_picker():
+                dialog = QApplication.activeModalWidget()
+                assert dialog is not None
+                picker = dialog.findChild(QComboBox)
+                picker.setCurrentIndex(picker.findData("fr"))
+                assert dialog.windowTitle() == "Paramètres"
+                assert ui.start_button.text() == "Démarrer la compression"
+                assert "Traitement terminé" in ui.toast_title.text()
+                assert "prévisualiser" in ui.toast_body.text()
+                assert len(ui.results) == 2
+                picker.setCurrentIndex(picker.findData("tr"))
+                assert dialog.windowTitle() == "Ayarlar"
+                dialog.reject()
+
+            QTimer.singleShot(50, test_language_picker)
+            ui.show_settings()
             ui.slider.setValue(82)
             until(lambda: ui.analysed)
             assert not ui.results

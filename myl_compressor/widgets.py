@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
+from PySide6.QtGui import QColor, QBrush, QConicalGradient, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton, QTreeView, QVBoxLayout, QWidget,
+    QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton, QTreeView, QVBoxLayout, QWidget,
 )
-from .i18n import tr
+from .i18n import bind, tr
 
 
 def label(text="", role=""):
-    widget = QLabel(tr(text))
+    widget = QLabel()
+    bind(widget, text)
     widget.setProperty("role", role)
     widget.setTextFormat(Qt.TextFormat.PlainText)
     return widget
@@ -25,10 +26,11 @@ def box(role, direction=QVBoxLayout, padding=16, spacing=10):
 
 
 def button(text, action, role="", tooltip=""):
-    widget = QPushButton(tr(text))
+    widget = QPushButton()
+    bind(widget, text)
     widget.setProperty("role", role)
     widget.setCursor(Qt.CursorShape.PointingHandCursor)
-    widget.setToolTip(tr(tooltip))
+    bind(widget, tooltip, "setToolTip")
     widget.clicked.connect(action)
     return widget
 
@@ -38,6 +40,76 @@ def repolish(widget):
     style.unpolish(widget)
     style.polish(widget)
     widget.update()
+
+
+class ThemedCombo(QComboBox):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setProperty("role", "picker")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setMinimumHeight(34)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        color = self.palette().buttonText().color()
+        color.setAlpha(210 if self.isEnabled() else 100)
+        p.setPen(QPen(color, 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        x = 17 if self.isRightToLeft() else self.width() - 17
+        y = self.height() / 2
+        p.drawLine(QPointF(x - 4, y - 2), QPointF(x, y + 2))
+        p.drawLine(QPointF(x, y + 2), QPointF(x + 4, y - 2))
+        p.end()
+
+
+class NeonBorder(QWidget):
+    """Paint an animated rainbow stroke without intercepting clicks."""
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        self.angle = 0
+        self.timer = QTimer(self, interval=45)
+        self.timer.timeout.connect(self.advance)
+        self.hide()
+
+    def set_active(self, active):
+        self.setVisible(active)
+        if active and self.isVisible():
+            self.timer.start()
+        else:
+            self.timer.stop()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.timer.start()
+
+    def hideEvent(self, event):
+        self.timer.stop()
+        super().hideEvent(event)
+
+    def advance(self):
+        self.angle = (self.angle + 2) % 360
+        w, h = self.width(), self.height()
+        for area in ((0, 0, w, 23), (0, h - 23, w, 23), (0, 0, 23, h), (w - 23, 0, 23, h)):
+            self.update(*area)
+
+    def paintEvent(self, _event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        border = QRectF(self.rect()).adjusted(1.4, 1.4, -1.4, -1.4)
+        radius = 0 if self.window().isMaximized() else 16
+        hues = ["#fa4ca4", "#a574ff", "#4c98ff", "#11deee", "#65f6a1", "#ffd468", "#ff795c", "#fa4ca4"]
+        for width, alpha in ((12, 25), (6, 85), (2, 255)):
+            sweep = QConicalGradient(border.center(), self.angle)
+            for index, hue in enumerate(hues):
+                color = QColor(hue)
+                color.setAlpha(alpha)
+                sweep.setColorAt(index / (len(hues) - 1), color)
+            p.setPen(QPen(QBrush(sweep), width))
+            p.drawRoundedRect(border, radius, radius)
+        p.end()
 
 
 def glyph(name, color):
@@ -142,7 +214,7 @@ class Modal(QDialog):
     def __init__(self, parent, title, width=510):
         super().__init__(parent, Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setWindowTitle(tr(title))
+        bind(self, title, "setWindowTitle")
         self.resize(width, 1)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -157,7 +229,7 @@ class Modal(QDialog):
         close = button("", self.reject, "close", "Kapat")
         close.setIcon(glyph("close", parent.colors["muted"]))
         close.setFixedWidth(38)
-        close.setAccessibleName("Kapat")
+        bind(close, "Kapat", "setAccessibleName")
         row.addWidget(close)
         panel.addWidget(header)
         body = QWidget()

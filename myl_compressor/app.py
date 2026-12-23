@@ -14,7 +14,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPixmap, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
-    QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QGraphicsOpacityEffect,
+    QApplication, QButtonGroup, QCheckBox, QDialog, QFileDialog, QGraphicsOpacityEffect,
     QGridLayout, QHBoxLayout, QHeaderView, QLabel, QProgressBar, QSizeGrip, QSizePolicy,
     QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
@@ -24,9 +24,9 @@ from .analysis import inspect_file
 from .conversion import FORMATS, Converted, convert
 from .desktop import completion_sound, open_path, system_dark
 from .engine import EXTENSIONS, Cancelled, JobError, Result, export, fingerprint, overwrite, prepare, target_size
-from .i18n import LANGUAGES, default_language, direction_for, set_language, tr
+from .i18n import LANGUAGES, bind, default_language, direction_for, message, render, retranslate, set_language, tr
 from .preview import show_preview
-from .widgets import HeroGraphic, Modal, TitleBar, box, button, choose_paths, glyph, label, repolish
+from .widgets import HeroGraphic, Modal, NeonBorder, ThemedCombo, TitleBar, box, button, choose_paths, glyph, label, repolish
 
 
 @dataclass(frozen=True)
@@ -63,8 +63,8 @@ class App(QWidget):
         set_language(self.language)
         self.setLayoutDirection(direction_for(self.language))
         self.translation = QTranslator(self)
-        if self.translation.load(f"qtbase_{self.language}", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
-            QApplication.instance().installTranslator(self.translation)
+        self.install_qt_translation()
+        self.neon_enabled = self.preferences.value("appearance/neon", True, type=bool)
         self.theme_key = self.preferences.value("appearance/palette", "iris")
         if self.theme_key not in theme.THEMES_BY_KEY:
             self.theme_key = "iris"
@@ -77,7 +77,7 @@ class App(QWidget):
         self.results: dict[str, Result | Converted] = {}
         self.valid: dict[str, tuple] = {}
         self.analysed = False
-        self.details: dict[str, str] = {}
+        self.details = {}
         self.states: dict[str, str] = {}
         self.checked: set[str] = set()
         self.done_overwriting: set[str] = set()
@@ -133,6 +133,9 @@ class App(QWidget):
         self.build_footer(content)
         self.build_utility_line(content)
         self.build_toast()
+        self.neon = NeonBorder(self.shell)
+        self.neon.setGeometry(self.shell.rect())
+        self.neon.set_active(self.neon_enabled)
 
     def build_titlebar(self, layout):
         title = TitleBar(self.shell, maximizable=True)
@@ -152,7 +155,7 @@ class App(QWidget):
         row.addWidget(self.sound_button)
         row.addWidget(self.named_button("Ayarlar", self.show_settings, "ghost", "settings"))
         info = self.named_button("", self.show_about, "ghost", "info", "Hakkında")
-        info.setAccessibleName("Hakkında")
+        bind(info, "Hakkında", "setAccessibleName")
         row.addWidget(info)
         spacer = QWidget()
         spacer.setFixedWidth(7)
@@ -164,7 +167,7 @@ class App(QWidget):
         ):
             control = self.named_button("", action, "close" if icon == "close" else "control", icon, caption)
             control.setFixedWidth(36)
-            control.setAccessibleName(caption)
+            bind(control, caption, "setAccessibleName")
             row.addWidget(control)
             if icon == "max":
                 self.max_button = control
@@ -263,15 +266,15 @@ class App(QWidget):
         side, column = box("card", padding=16, spacing=8)
         side.setFixedWidth(283)
         column.addWidget(label("İşlem", "section"))
-        self.operation = QComboBox()
+        self.operation = ThemedCombo()
         self.operation.addItem(tr("Sıkıştırma"), False)
         self.operation.addItem(tr("Format dönüştürme"), True)
         self.operation.currentIndexChanged.connect(self.operation_changed)
         self.controls.append(self.operation)
         column.addWidget(self.operation)
-        self.format_box = QComboBox()
+        self.format_box = ThemedCombo()
         self.format_box.addItems(FORMATS)
-        self.format_box.setAccessibleName("Çıktı formatı")
+        bind(self.format_box, "Çıktı formatı", "setAccessibleName")
         self.format_box.currentIndexChanged.connect(self.schedule)
         self.format_box.hide()
         self.controls.append(self.format_box)
@@ -284,7 +287,7 @@ class App(QWidget):
         column.addLayout(row)
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(0, 95)
-        self.slider.setAccessibleName("Hedef küçültme yüzdesi")
+        bind(self.slider, "Hedef küçültme yüzdesi", "setAccessibleName")
         self.slider.setMinimumHeight(25)
         self.slider.valueChanged.connect(self.slider_changed)
         self.controls.append(self.slider)
@@ -294,9 +297,10 @@ class App(QWidget):
         ends.addStretch(1)
         ends.addWidget(label("%95", "small"))
         column.addLayout(ends)
-        self.raster_box = QCheckBox(tr("Gerekirse PDF’yi görsele dönüştür"))
+        self.raster_box = QCheckBox()
+        bind(self.raster_box, "Gerekirse PDF’yi görsele dönüştür")
         self.raster_box.setChecked(True)
-        self.raster_box.setToolTip("İleri PDF sıkıştırmasında metin seçimi ve arama kaybolabilir.")
+        bind(self.raster_box, "İleri PDF sıkıştırmasında metin seçimi ve arama kaybolabilir.", "setToolTip")
         self.raster_box.toggled.connect(self.schedule)
         self.controls.append(self.raster_box)
         column.addWidget(self.raster_box)
@@ -346,7 +350,7 @@ class App(QWidget):
         row.addWidget(self.start_button)
         row.addWidget(self.save_button)
         self.grip = QSizeGrip(card)
-        self.grip.setToolTip("Pencereyi yeniden boyutlandır")
+        bind(self.grip, "Pencereyi yeniden boyutlandır", "setToolTip")
         row.addWidget(self.grip, 0, Qt.AlignmentFlag.AlignBottom)
         bottom.addLayout(row)
         self.progress = QProgressBar()
@@ -360,12 +364,20 @@ class App(QWidget):
         from datetime import date
 
         row = QHBoxLayout()
-        row.setSpacing(8)
-        row.addWidget(label(f"©{date.today().year} Telif Hakları Murat Yalçın'a aittir. |", "small"))
-        link = QLabel('<a href="https://www.muratyalcin.com.tr">www.muratyalcin.com.tr</a>')
-        link.setOpenExternalLinks(True)
-        link.setAccessibleName("www.muratyalcin.com.tr")
-        row.addWidget(link)
+        row.setSpacing(9)
+        row.addWidget(label(f"© {date.today().year} {APP_NAME} v{VERSION}.", "legal"))
+        row.addWidget(label("Tüm hakları saklıdır.", "legal"))
+        divider, _ = box("legalRule", padding=0)
+        row.addWidget(divider)
+        row.addWidget(label("Geliştiren", "legal"))
+        row.addWidget(label("Murat Yalçın", "credit"))
+        divider, _ = box("legalRule", padding=0)
+        row.addWidget(divider)
+        self.legal_link = QLabel()
+        self.legal_link.setProperty("role", "legalLink")
+        self.legal_link.setOpenExternalLinks(True)
+        self.legal_link.setAccessibleName("www.muratyalcin.com.tr")
+        row.addWidget(self.legal_link)
         row.addStretch()
         row.addWidget(label("Opaklık", "small"))
         self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
@@ -373,8 +385,8 @@ class App(QWidget):
         self.opacity_slider.setValue(100)
         self.opacity_slider.setFixedWidth(100)
         self.opacity_slider.setMinimumHeight(21)
-        self.opacity_slider.setAccessibleName("Pencere opaklığı")
-        self.opacity_slider.setToolTip("0% görünüm 5 saniye sonra geri yüklenir. Esc tam opaklığa döner.")
+        bind(self.opacity_slider, "Pencere opaklığı", "setAccessibleName")
+        bind(self.opacity_slider, "0% görünüm 5 saniye sonra geri yüklenir. Esc tam opaklığa döner.", "setToolTip")
         self.opacity_timer = QTimer(self, singleShot=True, interval=5000)
         self.opacity_timer.timeout.connect(lambda: self.opacity_slider.setValue(100))
         self.opacity_caption = label("100%", "small")
@@ -401,7 +413,7 @@ class App(QWidget):
         self.set_overwrite(False)
         self.slider.setEnabled(not conversion)
         self.raster_box.setEnabled(not conversion)
-        self.start_button.setText(tr("Dönüştürmeye başla" if conversion else "Sıkıştırmaya başla"))
+        bind(self.start_button, "Dönüştürmeye başla" if conversion else "Sıkıştırmaya başla")
         self.schedule()
 
     def build_toast(self):
@@ -433,6 +445,9 @@ class App(QWidget):
         self.colors = theme.colors(theme.THEMES_BY_KEY[self.theme_key], dark)
         self.setPalette(theme.palette(self.colors))
         self.setStyleSheet(theme.stylesheet(self.colors))
+        self.legal_link.setText(
+            f'<a style="color:{self.colors["strong"]};" href="https://www.muratyalcin.com.tr">www.muratyalcin.com.tr</a>'
+        )
         for dialog in self.dialogs:
             dialog.setPalette(self.palette())
             dialog.setStyleSheet(self.styleSheet())
@@ -463,6 +478,7 @@ class App(QWidget):
             repolish(self.shell)
             self.grip.setVisible(not self.isMaximized())
             self.set_max_icon()
+            self.neon.set_active(self.neon_enabled and not self.isMinimized())
 
     def set_max_icon(self):
         self.max_button.setIcon(glyph("restore" if self.isMaximized() else "max", self.colors["muted"]))
@@ -471,14 +487,23 @@ class App(QWidget):
         super().resizeEvent(event)
         if hasattr(self, "toast"):
             self.place_toast()
+        if hasattr(self, "neon"):
+            self.neon.setGeometry(self.rect())
+
+    def set_neon(self, enabled):
+        self.neon_enabled = enabled
+        self.preferences.setValue("appearance/neon", enabled)
+        self.neon.setGeometry(self.shell.rect())
+        self.neon.raise_()
+        self.neon.set_active(enabled and not self.isMinimized())
 
     def place_toast(self):
         self.toast.move(max(0, self.shell.width() - self.toast.width() - 27),
                         max(0, self.shell.height() - self.toast.height() - 84))
 
     def show_toast(self, title, body):
-        self.toast_title.setText(title)
-        self.toast_body.setText(body)
+        bind(self.toast_title, title)
+        bind(self.toast_body, body)
         self.toast.adjustSize()
         self.place_toast()
         self.toast_animation.stop()
@@ -507,7 +532,7 @@ class App(QWidget):
         dialog.content.addWidget(setting_title)
         languages = QHBoxLayout()
         languages.addWidget(label("Dil", "brand"))
-        language_picker = QComboBox()
+        language_picker = ThemedCombo()
         language_picker.addItem(tr("Sistem dili"), "system")
         for code, name in LANGUAGES.items():
             language_picker.addItem(name, code)
@@ -516,13 +541,9 @@ class App(QWidget):
         )))
         languages.addWidget(language_picker, 1)
         dialog.content.addLayout(languages)
-        language_tip = label("", "small")
-        language_tip.hide()
-        dialog.content.addWidget(language_tip)
         def select_language():
-            self.preferences.setValue("appearance/language", language_picker.currentData())
-            language_tip.setText(tr("Dil değişikliği sonraki açılışta uygulanır."))
-            language_tip.show()
+            self.change_language(language_picker.currentData())
+            language_picker.setItemText(0, tr("Sistem dili"))
         language_picker.currentIndexChanged.connect(select_language)
         modes = QHBoxLayout()
         modes_group = QButtonGroup(dialog)
@@ -548,8 +569,14 @@ class App(QWidget):
             theme_group.addButton(choice)
             gallery.addWidget(choice, index // 3, index % 3)
         dialog.content.addLayout(gallery)
+        neon = QCheckBox()
+        bind(neon, "Hareketli neon çerçeve")
+        neon.setChecked(self.neon_enabled)
+        neon.toggled.connect(self.set_neon)
+        dialog.content.addWidget(neon)
         dialog.content.addWidget(label("Bildirimler", "section"))
-        sound = QCheckBox(tr("Kaydetme tamamlandığında ding-dong çal"))
+        sound = QCheckBox()
+        bind(sound, "Kaydetme tamamlandığında ding-dong çal")
         sound.setChecked(self.sound)
         sound.toggled.connect(self.set_sound)
         dialog.content.addWidget(sound)
@@ -589,11 +616,37 @@ class App(QWidget):
         self.preferences.setValue("notifications/sound", enabled)
         self.sound_icon()
 
+    def install_qt_translation(self):
+        application = QApplication.instance()
+        application.removeTranslator(self.translation)
+        if self.translation.load(f"qtbase_{self.language}", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+            application.installTranslator(self.translation)
+
+    def change_language(self, preference):
+        self.preferences.setValue("appearance/language", preference)
+        self.language = default_language(preference)
+        set_language(self.language)
+        self.install_qt_translation()
+        self.setLayoutDirection(direction_for(self.language))
+        self.operation.setItemText(0, tr("Sıkıştırma"))
+        self.operation.setItemText(1, tr("Format dönüştürme"))
+        self.table.setHorizontalHeaderLabels([tr(x) for x in ("", "Dosya", "Özgün", "Çıktı", "Kazanç", "Durum")])
+        self.table.horizontalHeaderItem(0).setToolTip(tr("Kaydedilecek dosyaları işaretleyin."))
+        retranslate(self)
+        self.update_destination()
+        for key in self.rows:
+            self.table.item(self.rows[key], 0).setToolTip(tr("Bu dosyayı kaydet"))
+            self.update_row(key)
+        self.show_details()
+        if self.toast.isVisible():
+            self.toast.adjustSize()
+            self.place_toast()
+
     def sound_icon(self):
         self.sound_button.setIcon(glyph("sound" if self.sound else "muted", self.colors["muted"]))
         caption = "Bildirim sesi açık" if self.sound else "Bildirim sesi kapalı"
-        self.sound_button.setToolTip(caption)
-        self.sound_button.setAccessibleName(caption)
+        bind(self.sound_button, caption, "setToolTip")
+        bind(self.sound_button, caption, "setAccessibleName")
 
     def toggle_sound(self):
         self.set_sound(not self.sound)
@@ -604,7 +657,7 @@ class App(QWidget):
         logo.setPixmap(self.windowIcon().pixmap(57, 57))
         dialog.content.addWidget(logo)
         dialog.content.addWidget(label(APP_NAME, "section"))
-        dialog.content.addWidget(label(tr("Sürüm {version} · Masaüstü uygulaması").format(version=VERSION), "muted"))
+        dialog.content.addWidget(label(message("Sürüm {version} · Masaüstü uygulaması", version=VERSION), "muted"))
         dialog.content.addWidget(label(COPYRIGHT, "brand"))
         dialog.content.addWidget(label("Tüm hakları saklıdır.", "small"))
         website = button("Web sitesini aç", lambda: QDesktopServices.openUrl(QUrl("https://www.muratyalcin.com.tr")))
@@ -631,7 +684,7 @@ class App(QWidget):
     def pick_files(self):
         patterns = " ".join(f"*{ext}" for ext in sorted(EXTENSIONS))
         picked = choose_paths(self, "Dosya ekle", self.last_input, QFileDialog.FileMode.ExistingFiles,
-                              [f"PDF ve görseller ({patterns})", "Tüm dosyalar (*)"])
+                              [f"{tr('PDF ve görseller')} ({patterns})", f"{tr('Tüm dosyalar')} (*)"])
         if picked:
             self.last_input = Path(picked[0]).parent
             self.add_paths(map(Path, picked))
@@ -710,7 +763,7 @@ class App(QWidget):
             self.table.item(row, 1).setToolTip(str(entry.source))
         self.table.blockSignals(False)
         self.pages.setCurrentIndex(1 if self.entries else 0)
-        self.file_count.setText(tr("{count} dosya").format(count=len(self.entries)))
+        bind(self.file_count, message("{count} dosya", count=len(self.entries)))
 
     def check_changed(self, item):
         if item.column() != 0:
@@ -723,7 +776,7 @@ class App(QWidget):
         self.refresh_save()
 
     def slider_changed(self, value):
-        self.percent.setText(f"%{value}" if value else tr("Otomatik"))
+        bind(self.percent, f"%{value}" if value else "Otomatik")
         self.schedule()
 
     def schedule(self, _state=None):
@@ -751,10 +804,10 @@ class App(QWidget):
         self.show_details()
         self.refresh_save()
         if self.entries:
-            self.status.setText(tr("Dosyalar eklenme sırasıyla analiz ediliyor…"))
+            bind(self.status, "Dosyalar eklenme sırasıyla analiz ediliyor…")
             self.schedule_timer.start()
         else:
-            self.status.setText(tr("Dosya ekleyerek başlayın."))
+            bind(self.status, "Dosya ekleyerek başlayın.")
 
     def start_preview(self):
         self.cancel = Event()
@@ -781,7 +834,7 @@ class App(QWidget):
 
     def finish_analysis(self):
         self.analysed = True
-        self.status.setText(f"{tr('Analiz edildi')} · {len(self.valid)}/{len(self.entries)}")
+        bind(self.status, ("Analiz edildi", f"· {len(self.valid)}/{len(self.entries)}"))
         self.refresh_save()
 
     def start_processing(self):
@@ -798,7 +851,7 @@ class App(QWidget):
         self.finished = False
         self.exporting = True
         converting = self.operation.currentData()
-        self.status.setText(tr("Dosyalar dönüştürülüyor…" if converting else "Dosyalar sıkıştırılıyor…"))
+        bind(self.status, "Dosyalar dönüştürülüyor…" if converting else "Dosyalar sıkıştırılıyor…")
         self.progress.setRange(0, len(keys))
         self.progress.setValue(0)
         for widget in self.controls:
@@ -862,10 +915,11 @@ class App(QWidget):
             self.results[key] = result
             if isinstance(result, Converted):
                 self.states[key] = "Hazır"
-                self.details[key] = f"{len(result.files)} çıktı · {result.method} · {readable_size(result.size)}"
+                self.details[key] = message("{count} çıktı · {format} · {size}",
+                                            count=len(result.files), format=result.method, size=readable_size(result.size))
             else:
                 self.states[key] = "Hazır" if result.size <= result.target else "Hedefin üzerinde"
-                self.details[key] = f"{result.method} · {readable_size(result.size)} / {readable_size(result.target)}"
+                self.details[key] = (result.method, f"· {readable_size(result.size)} / {readable_size(result.target)}")
         else:
             self.states[key] = "Hazırlanamadı"
             self.details[key] = error
@@ -878,9 +932,9 @@ class App(QWidget):
         for widget in self.controls:
             widget.setEnabled(True)
         self.finished = True
-        title = f"{tr('İşlem tamamlandı')} · {len(self.results)}/{count}"
-        self.status.setText(title)
-        self.show_toast(title, tr("Hazırlanan çıktıları önizleyebilir veya kaydedebilirsiniz."))
+        title = ("İşlem tamamlandı", f"· {len(self.results)}/{count}")
+        bind(self.status, title)
+        self.show_toast(title, "Hazırlanan çıktıları önizleyebilir veya kaydedebilirsiniz.")
         if self.sound:
             self.pool.submit(self.play_sound, self.generation)
         self.show_details()
@@ -913,16 +967,16 @@ class App(QWidget):
         gain = max(0, (1 - result.size / result.original_size) * 100) if result else 0
         saving.setText(f"%{gain:.1f}".replace(".", ",") if isinstance(result, Result) else "—")
         status.setText(tr(state))
-        status.setToolTip(self.details.get(key, state))
+        status.setToolTip(render(self.details.get(key, state)))
         status.setForeground(QColor(ready_color))
 
     def show_details(self):
         keys = self.selected_keys()
         key = keys[0] if len(keys) == 1 else None
         self.preview_button.setEnabled(self.finished and key in self.results and not self.exporting)
-        message = self.details.get(key, tr("İşaretli dosyalar kaydedilir.") if self.entries else "")
-        self.detail.setText(message)
-        self.detail.setToolTip(message)
+        detail = self.details.get(key, "İşaretli dosyalar kaydedilir." if self.entries else "")
+        bind(self.detail, detail)
+        bind(self.detail, detail, "setToolTip")
 
     def preview(self):
         keys = self.selected_keys()
@@ -936,11 +990,11 @@ class App(QWidget):
 
     def set_overwrite(self, enabled):
         self.overwrite_mode = enabled
-        self.save_hint.setText(tr(
+        bind(self.save_hint,
             "İşaretli dosyalar kendi konumlarında değiştirilir." if enabled else
             "Yeni kopyalar seçilen çıktı klasörüne kaydedilir."
-        ))
-        self.save_button.setText(tr("Üzerine yaz" if enabled else "Çıktıları kaydet"))
+        )
+        bind(self.save_button, "Üzerine yaz" if enabled else "Çıktıları kaydet")
         self.pick_output_button.setVisible(not enabled)
         self.open_button.setVisible(not enabled)
         self.update_destination()
@@ -978,7 +1032,7 @@ class App(QWidget):
 
     def confirm_overwrite(self, count):
         dialog = self.dialog("Dosyaların üzerine yaz", 480)
-        dialog.content.addWidget(label(tr("{count} dosya değiştirilecek").format(count=count), "section"))
+        dialog.content.addWidget(label(message("{count} dosya değiştirilecek", count=count), "section"))
         note = label("İşaretli dosyaların sıkıştırılmış sürümleri özgün dosyaların yerine geçecek. "
                      "Bu işlem uygulamadan geri alınamaz.", "muted")
         note.setWordWrap(True)
@@ -1011,7 +1065,7 @@ class App(QWidget):
         self.table.setEnabled(False)
         self.refresh_save()
         self.show_details()
-        self.status.setText("Dosyalar kaydediliyor…")
+        bind(self.status, "Dosyalar kaydediliyor…")
         self.progress.setRange(0, len(keys))
         self.progress.setValue(0)
         jobs = [(key, self.entries[key], self.results[key]) for key in keys]
@@ -1054,14 +1108,14 @@ class App(QWidget):
         self.table.setEnabled(True)
         self.refresh_save()
         self.show_details()
-        title = tr("İşlem bitti · {saved} dosya kaydedildi").format(saved=saved)
+        title = message("İşlem bitti · {saved} dosya kaydedildi", saved=saved)
         detail = []
         if failed:
-            detail.append(f"{failed} dosya kaydedilemedi.")
+            detail.append(message("{failed} dosya kaydedilemedi.", failed=failed))
         if unchanged:
-            detail.append(f"{unchanged} dosya zaten sınır içindeydi.")
-        self.status.setText(title)
-        self.show_toast(title, " ".join(detail) or "Tüm çıktılar 1 MB sınırının altında.")
+            detail.append(message("{unchanged} dosya zaten sınır içindeydi.", unchanged=unchanged))
+        bind(self.status, title)
+        self.show_toast(title, tuple(detail) or "Tüm çıktılar 1 MB sınırının altında.")
         if self.sound:
             self.pool.submit(self.play_sound, self.generation)
 

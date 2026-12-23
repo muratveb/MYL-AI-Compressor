@@ -2,6 +2,12 @@
 
 Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
+## 0.3.1
+
+- **2026-12-22T22:23:00+03:00** — Alt telif satırı sürüm, geliştirici ve tema renkli web bağlantısı bölümlerine ayrıldı. İşlem ve format seçicileri ile seçili dosya satırlarının açık tema kontrastı iyileştirildi.
+- **2026-12-22T22:24:00+03:00** — Pencere kenarına Ayarlar'dan yönetilen hareketli neon renk döngüsü eklendi. Dil seçimi artık görünür ayarları, durum metinlerini ve bildirimleri yeniden başlatmadan güncelliyor.
+- **2026-12-22T22:25:00+03:00** — Windows kurulumunun son ekranına masaüstü kısayolu ve uygulamayı çalıştır seçenekleri eklendi. Kısayol seçilirse kaldırıcı bu kısayolu da yönetir.
+
 ## 0.3.0
 
 - **2026-12-22T21:55:00+03:00** — Dosya başlığı ve boyutuyla çalışan sırayla analiz, kullanıcı tarafından başlatılan sıkıştırma ve bağımsız işlem tamamlandı bildirimi eklendi.

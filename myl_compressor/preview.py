@@ -9,6 +9,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QSizePolicy
 
 from .widgets import button, label
+from .i18n import bind
 
 
 def show_preview(parent, result):
@@ -62,10 +63,10 @@ def show_preview(parent, result):
                 )
                 image.setPixmap(pixmap)
             except (OSError, ValueError, pdfium.PdfiumError):
-                image.setText("Bu sayfanın önizlemesi oluşturulamadı.")
+                bind(image, "Bu sayfanın önizlemesi oluşturulamadı.")
             back.setEnabled(index > 0)
             advance.setEnabled(index + 1 < pages)
-            page_text.setText(f"{index + 1} / {pages} · {result.method}")
+            bind(page_text, (f"{index + 1} / {pages} ·", result.method))
 
         back.setVisible(pages > 1)
         advance.setVisible(pages > 1)

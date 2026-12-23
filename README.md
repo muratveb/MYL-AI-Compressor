@@ -9,7 +9,7 @@ MYL AI Compressor, SGK'ya yüklenmek üzere PDF ve görselleri bilgisayarınızd
 3. Bir satırı seçip **Önizlemeyi aç** ile deneme çıktısını uygulama içinde inceleyin. Çok sayfalı çıktılarda sayfalar arasında geçebilirsiniz. Özellikle **İleri PDF** satırlarında küçük yazıları ve barkodları kontrol edin.
 4. Kaydedilecek dosyaları tablonun solundaki kutularda işaretleyin. **Klasöre kopyala** seçeneğiyle çıktılara `_myl` eklenir ve alt klasör yapısı korunur. **İlgili dosyanın üzerine yaz** seçeneğiyle onaydan sonra işaretli dosyalar özgün konumlarında değiştirilir. Aynı içerikte kalan kaynakların üzerine yazılmaz. Kaydedilen dosyanın bayt sayısı ölçülen denemeyle aynıdır.
 
-**Ayarlar** ekranında 10 renk teması, açık/koyu görünüm ve 30 dil seçeneği bulunur. İlk açılışta işletim sistemi dili kullanılır. Desteklenmeyen diller ve eksik yardımcı çeviriler İngilizceye döner. İşlem bitince bildirim görünür. Sağ alttaki opaklık ayarında %0 seçilirse pencere beş saniye sonra yeniden görünür.
+**Ayarlar** ekranında 10 renk teması, açık/koyu görünüm, hareketli neon çerçeve ve 30 dil seçeneği bulunur. Dil, uygulama yeniden başlatılmadan değişir. İlk açılışta işletim sistemi dili kullanılır. Desteklenmeyen diller ve eksik yardımcı çeviriler İngilizceye döner. İşlem bitince bildirim görünür. Sağ alttaki opaklık ayarında %0 seçilirse pencere beş saniye sonra yeniden görünür.
 
 ## Dosya türleri ve kalite
 
@@ -21,7 +21,7 @@ MYL AI Compressor, SGK'ya yüklenmek üzere PDF ve görselleri bilgisayarınızd
 
 [GitHub sürümleri](https://github.com/muratveb/MYL-AI-Compressor/releases) etiketli paketleri, [GitHub Actions](https://github.com/muratveb/MYL-AI-Compressor/actions) ise derleme çıktılarını gösterir. Windows paketi x64, macOS paketleri Apple silicon ve Intel, Linux paketi x64 içindir. Paketleri arşivden çıkartın. Linux paketi bir masaüstü oturumu gerektirir. macOS paketi Apple noter onayına sahip olmayabilir.
 
-Windows x64 için `MYL-AI-Compressor-Setup.exe` çevrimdışı ve geçerli kullanıcıya kurulur. Kurulum dili Windows arayüz dilinden seçilir. Kaynak koddan çalışmak için Python 3.14 gerekir. Linux'ta Qt, EGL, OpenGL ve XCB kitaplıklarını kullanır.
+Windows x64 için `MYL-AI-Compressor-Setup.exe` çevrimdışı ve geçerli kullanıcıya kurulur. Kurulum dili Windows arayüz dilinden seçilir. Son ekranda masaüstü kısayolu oluşturma ve uygulamayı açma seçenekleri vardır. Kaynak koddan çalışmak için Python 3.14 gerekir. Linux'ta Qt, EGL, OpenGL ve XCB kitaplıklarını kullanır.
 
 Intel macOS'ta pikepdf kaynak koddan derlenir. Homebrew ile qpdf kurun, ardından kurulum komutundan önce `export CMAKE_PREFIX_PATH="$(brew --prefix qpdf)"`, `export CXXFLAGS="-I$CMAKE_PREFIX_PATH/include"` ve `export LDFLAGS="-L$CMAKE_PREFIX_PATH/lib"` çalıştırın.
 

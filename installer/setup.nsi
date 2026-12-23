@@ -5,7 +5,7 @@ RequestExecutionLevel user
 !include "x64.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "0.3.0"
+  !define APP_VERSION "0.3.1"
 !endif
 !ifndef APP_DIRECTORY
   !define APP_DIRECTORY "..\dist\MYL AI Compressor"
@@ -29,6 +29,11 @@ VIAddVersionKey "LegalCopyright" "Murat Yalçın"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN "$INSTDIR\MYL AI Compressor.exe"
+!define MUI_FINISHPAGE_RUN_NOTCHECKED
+!define MUI_FINISHPAGE_SHOWREADME
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "$(DesktopChoice)"
+!define MUI_FINISHPAGE_SHOWREADME_FUNCTION CreateDesktopShortcut
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -64,6 +69,49 @@ VIAddVersionKey "LegalCopyright" "Murat Yalçın"
 !insertmacro MUI_LANGUAGE "TradChinese"
 !insertmacro MUI_LANGUAGE "Japanese"
 !insertmacro MUI_LANGUAGE "Korean"
+
+LangString DesktopChoice ${LANG_ENGLISH} "Create a desktop shortcut"
+LangString DesktopChoice ${LANG_TURKISH} "Masaüstüne kısayol oluştur"
+LangString DesktopChoice ${LANG_GERMAN} "Desktopverknüpfung erstellen"
+LangString DesktopChoice ${LANG_FRENCH} "Créer un raccourci sur le bureau"
+LangString DesktopChoice ${LANG_SPANISH} "Crear un acceso directo en el escritorio"
+LangString DesktopChoice ${LANG_ITALIAN} "Crea un collegamento sul desktop"
+LangString DesktopChoice ${LANG_PORTUGUESE} "Criar atalho no ambiente de trabalho"
+LangString DesktopChoice ${LANG_PORTUGUESEBR} "Criar atalho na área de trabalho"
+LangString DesktopChoice ${LANG_DUTCH} "Snelkoppeling op het bureaublad maken"
+LangString DesktopChoice ${LANG_RUSSIAN} "Создать ярлык на рабочем столе"
+LangString DesktopChoice ${LANG_UKRAINIAN} "Створити ярлик на робочому столі"
+LangString DesktopChoice ${LANG_POLISH} "Utwórz skrót na pulpicie"
+LangString DesktopChoice ${LANG_CZECH} "Vytvořit zástupce na ploše"
+LangString DesktopChoice ${LANG_ROMANIAN} "Creează o comandă rapidă pe desktop"
+LangString DesktopChoice ${LANG_HUNGARIAN} "Asztali parancsikon létrehozása"
+LangString DesktopChoice ${LANG_SWEDISH} "Skapa en genväg på skrivbordet"
+LangString DesktopChoice ${LANG_DANISH} "Opret en genvej på skrivebordet"
+LangString DesktopChoice ${LANG_FINNISH} "Luo pikakuvake työpöydälle"
+LangString DesktopChoice ${LANG_GREEK} "Δημιουργία συντόμευσης στην επιφάνεια εργασίας"
+LangString DesktopChoice ${LANG_BULGARIAN} "Създаване на пряк път на работния плот"
+LangString DesktopChoice ${LANG_SERBIAN} "Направи пречицу на радној површини"
+LangString DesktopChoice ${LANG_ARABIC} "إنشاء اختصار على سطح المكتب"
+LangString DesktopChoice ${LANG_HEBREW} "יצירת קיצור דרך בשולחן העבודה"
+LangString DesktopChoice ${LANG_FARSI} "ایجاد میانبر روی میز کار"
+LangString DesktopChoice ${LANG_HINDI} "डेस्कटॉप शॉर्टकट बनाएँ"
+LangString DesktopChoice ${LANG_INDONESIAN} "Buat pintasan di desktop"
+LangString DesktopChoice ${LANG_VIETNAMESE} "Tạo lối tắt trên màn hình nền"
+LangString DesktopChoice ${LANG_THAI} "สร้างทางลัดบนเดสก์ท็อป"
+LangString DesktopChoice ${LANG_SIMPCHINESE} "创建桌面快捷方式"
+LangString DesktopChoice ${LANG_TRADCHINESE} "建立桌面捷徑"
+LangString DesktopChoice ${LANG_JAPANESE} "デスクトップにショートカットを作成"
+LangString DesktopChoice ${LANG_KOREAN} "바탕 화면에 바로가기 만들기"
+
+Function CreateDesktopShortcut
+  SetShellVarContext current
+  SetOutPath "$INSTDIR"
+  ClearErrors
+  CreateShortcut "$DESKTOP\MYL AI Compressor.lnk" "$INSTDIR\MYL AI Compressor.exe"
+  IfErrors done
+  WriteRegDWORD HKCU "${ARP}" "DesktopShortcut" 1
+  done:
+FunctionEnd
 
 Function .onInit
   SetShellVarContext current
@@ -102,6 +150,10 @@ Section "Uninstall"
   RMDir "$INSTDIR"
   ReadRegStr $0 HKCU "${ARP}" "InstallLocation"
   StrCmp $0 $INSTDIR 0 done
+  ReadRegDWORD $1 HKCU "${ARP}" "DesktopShortcut"
+  StrCmp $1 1 0 noDesktopShortcut
+  Delete "$DESKTOP\MYL AI Compressor.lnk"
+  noDesktopShortcut:
   Delete "$SMPROGRAMS\MYL AI Compressor\MYL AI Compressor.lnk"
   RMDir "$SMPROGRAMS\MYL AI Compressor"
   DeleteRegKey HKCU "${ARP}"

@@ -1,5 +1,6 @@
 """Offline interface localization. Turkish strings are stable catalog keys."""
 import csv
+from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import QLocale, Qt
@@ -45,7 +46,9 @@ ENGLISH = dict(CORE) | {
     "Çıktı klasörü seçilmedi": "No output folder selected",
     "Gerekirse PDF’yi görsele dönüştür": "Rasterize PDF pages if needed",
     "Kaydetme tamamlandığında ding-dong çal": "Play a chime when processing completes",
-    "Dil değişikliği sonraki açılışta uygulanır.": "The language changes the next time the app opens.",
+    "Hareketli neon çerçeve": "Animated neon border",
+    "Geliştiren": "Powered by",
+    "İleri PDF sıkıştırmasında metin seçimi ve arama kaybolabilir.": "Advanced PDF compression may remove text selection and search.",
     "Sistem dili": "System language",
     "Dosyalar eklenme sırasıyla analiz ediliyor…": "Analyzing files in the order added…",
     "Analiz tamamlandı · {ready}/{total} dosya hazır.": "Analysis complete · {ready}/{total} files ready.",
@@ -91,17 +94,46 @@ ENGLISH = dict(CORE) | {
         "Choose supported files or check whether they are already listed.",
     "Çıktı klasörü açılamadı": "Could not open output folder",
     "Gelişmiş PDF sıkıştırması metin seçimini ve aramayı kaldırabilir.": "Advanced PDF compression may remove text selection and search.",
+    "Özgün kopya": "Original copy", "Kayıpsız PDF": "Lossless PDF",
+    "PDF görselleri · metin korunur": "PDF images · text preserved",
+    "Görsel sıkıştırma": "Image compression", "Görsel küçültme": "Image resizing",
+    "Kayıpsız": "Lossless", "Kayıpsız TIFF": "Lossless TIFF", "TIFF küçültme": "TIFF resizing",
+    "İleri PDF": "Advanced PDF",
+    "Desteklenmeyen dosya türü.": "Unsupported file type.",
+    "1 MB altına güvenli bir çıktı hazırlanamadı.": "A safe output under 1 MB could not be prepared.",
+    "Kaynak dosya değişti. Dosyayı listeye yeniden ekleyin.": "The source file changed. Add it to the list again.",
+    "PDF parola korumalı.": "The PDF is password-protected.",
+    "Hazırlanan çıktı 1 MB sınırı kontrolünü geçemedi.": "The prepared output did not pass the 1 MB limit check.",
+    "Dosya salt okunur.": "The file is read-only.",
+    "Çıktı yolu seçilen klasörün dışında.": "The output path is outside the selected folder.",
+    "Bu dosya için kullanılabilir çıktı adı bulunamadı.": "No available output filename was found.",
+    "PDF sayfa içermiyor.": "The PDF has no pages.",
+    "Parola korumalı PDF'nin güvenlik ayarları korunuyor.": "The password-protected PDF’s security settings are preserved.",
+    "Dijital imzalı PDF'nin imzasını korumak için özgün dosya gerekiyor.": "The original is required to retain the PDF’s digital signature.",
+    "Form, ek veya açıklama içeren PDF'nin etkileşimli öğeleri korunuyor.": "The PDF’s forms, attachments and annotations are preserved.",
+    "PDF 1 MB altına inmedi. Sayfaları görsele dönüştürme seçeneği kapalı.": "The PDF did not fit under 1 MB. Rasterization is disabled.",
+    "PDF, okunabilirlik için belirlenen en düşük çözünürlükte 1 MB altına inmedi.": "The PDF did not fit under 1 MB at the minimum readable resolution.",
+    "Dosya içeriği uzantısıyla eşleşmiyor.": "The file contents do not match its extension.",
+    "Bu çok kareli görsel, kareleri korunarak 1 MB altına indirilemedi.": "The image could not fit under 1 MB while preserving all frames.",
+    "Dosya işlenemedi.": "The file could not be processed.",
+    "PDF sayfaları işlenemedi.": "The PDF pages could not be processed.",
 }
 
+EXTRA = (
+    "Hareketli neon çerçeve", "Sistem dili", "Tüm hakları saklıdır.", "Geliştiren",
+    "Hazırlanan çıktıları önizleyebilir veya kaydedebilirsiniz.",
+    "İşlem bitti · {saved} dosya kaydedildi", "Tüm çıktılar 1 MB sınırının altında.",
+)
 
 def load_catalogs():
     path = Path(__file__).with_name("locales.tsv")
     with path.open(encoding="utf-8", newline="") as stream:
         catalogs = {}
         for code, *text in csv.reader(stream, delimiter="\t"):
-            if len(text) not in (37, len(CORE)):
+            keys = tuple(key for key, _ in CORE) + EXTRA
+            if len(text) != len(keys):
                 raise ValueError(f"{code}: invalid catalog length {len(text)}")
-            catalogs[code] = {key: value for (key, _), value in zip(CORE, text)}
+            catalogs[code] = dict(zip(keys, text, strict=True))
         return catalogs
 
 
@@ -131,4 +163,47 @@ def direction_for(code):
 def tr(text):
     if LANGUAGE == "tr":
         return text
-    return CATALOGS.get(LANGUAGE, {}).get(text, ENGLISH.get(text, text))
+    catalog = CATALOGS.get(LANGUAGE, {})
+    if text in catalog or text in ENGLISH:
+        return catalog.get(text, ENGLISH.get(text, text))
+    if text.startswith("İleri PDF · "):
+        return f"{tr('İleri PDF')} · {text.removeprefix('İleri PDF · ')}"
+    for prefix in ("Dosya işlenemedi.", "PDF sayfaları işlenemedi."):
+        if text.startswith(prefix + " "):
+            return tr(prefix) + text[len(prefix):]
+    return text
+
+
+@dataclass(frozen=True)
+class Message:
+    key: str
+    values: dict
+
+
+def message(key, **values):
+    return Message(key, values)
+
+
+def render(source):
+    if isinstance(source, Message):
+        return tr(source.key).format(**{key: render(value) if isinstance(value, Message) else value
+                                      for key, value in source.values.items()})
+    if isinstance(source, tuple):
+        return " ".join(render(value) for value in source)
+    return tr(source)
+
+
+def bind(widget, source, setter="setText"):
+    bindings = getattr(widget, "_localized", None)
+    if bindings is None:
+        bindings = widget._localized = {}
+    bindings[setter] = source
+    getattr(widget, setter)(render(source))
+
+
+def retranslate(root):
+    from PySide6.QtWidgets import QWidget
+
+    for widget in (root, *root.findChildren(QWidget)):
+        for setter, source in getattr(widget, "_localized", {}).items():
+            getattr(widget, setter)(render(source))
