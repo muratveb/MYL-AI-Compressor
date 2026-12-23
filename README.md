@@ -9,7 +9,9 @@ MYL AI Compressor, SGK'ya yüklenmek üzere PDF ve görselleri bilgisayarınızd
 3. Bir satırı seçip **Önizlemeyi aç** ile deneme çıktısını uygulama içinde inceleyin. Çok sayfalı çıktılarda sayfalar arasında geçebilirsiniz. Özellikle **İleri PDF** satırlarında küçük yazıları ve barkodları kontrol edin.
 4. Kaydedilecek dosyaları tablonun solundaki kutularda işaretleyin. **Klasöre kopyala** seçeneğiyle çıktılara `_myl` eklenir ve alt klasör yapısı korunur. **İlgili dosyanın üzerine yaz** seçeneğiyle onaydan sonra işaretli dosyalar özgün konumlarında değiştirilir. Aynı içerikte kalan kaynakların üzerine yazılmaz. Kaydedilen dosyanın bayt sayısı ölçülen denemeyle aynıdır.
 
-**Ayarlar** ekranında 10 renk teması, açık/koyu görünüm, hareketli neon çerçeve ve 30 dil seçeneği bulunur. Dil, uygulama yeniden başlatılmadan değişir. İlk açılışta işletim sistemi dili kullanılır. Desteklenmeyen diller ve eksik yardımcı çeviriler İngilizceye döner. İşlem bitince bildirim görünür. Sağ alttaki opaklık ayarında %0 seçilirse pencere beş saniye sonra yeniden görünür.
+**Ayarlar** ekranında 10 renk teması, açık/koyu görünüm, hareketli neon çerçeve ve 30 dil seçeneği bulunur. Dil, uygulama yeniden başlatılmadan değişir. İlk açılışta işletim sistemi dili kullanılır. Desteklenmeyen diller ve eksik yardımcı çeviriler İngilizceye döner. İşlem bitince bildirim görünür. Sağ alttan pencere opaklığını %25–%100 arasında ayarlayabilirsiniz.
+
+**HEIC ve HEIF** dosyaları çevrimdışı olarak JPG, PNG, WebP ve diğer çıktı türlerine dönüştürülebilir. Listeye yalnızca bu türler eklendiğinde uygulama otomatik olarak **Format dönüştürme** moduna geçer. Karma listelerde bu modu menüden seçin.
 
 ## Dosya türleri ve kalite
 

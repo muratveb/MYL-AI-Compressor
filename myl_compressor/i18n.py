@@ -67,8 +67,9 @@ ENGLISH = dict(CORE) | {
     "Bildirim sesi kapalı": "Notification sound off", "Bildirimi kapat": "Dismiss notification",
     "Simge durumuna küçült": "Minimize", "Ekranı kapla / geri yükle": "Maximize / restore",
     "Pencereyi yeniden boyutlandır": "Resize window", "Pencere opaklığı": "Window opacity",
-    "0% görünüm 5 saniye sonra geri yüklenir. Esc tam opaklığa döner.":
-        "At 0%, visibility returns after 5 seconds. Esc restores full opacity.",
+    "Pencere opaklığı %25–%100. Esc tam opaklığa döner.": "Window opacity 25–100%. Esc restores full opacity.",
+    "HEIC için Format dönüştürme işlemini seçin.": "Choose Format conversion for HEIC.",
+    "HEIC görseli açılamadı.": "The HEIC image could not be opened.",
     "Telif Hakları Murat Yalçın'a aittir.": "Copyright belongs to Murat Yalçın.",
     "Tüm hakları saklıdır.": "All rights reserved.", "Web sitesini aç": "Open website",
     "Sürüm {version} · Masaüstü uygulaması": "Version {version} · Desktop app",

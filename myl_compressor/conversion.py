@@ -1,6 +1,9 @@
 """Convert one input at a time, with one decoded page resident at a time."""
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +13,7 @@ import pypdfium2 as pdfium
 from PIL import Image, ImageOps
 
 from .engine import Cancelled, JobError, Result, export, fingerprint, prepare
+from .images import HEIF_EXTENSIONS
 
 FORMATS = {
     "JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "AVIF": ".avif",
@@ -71,6 +75,28 @@ def read_images(path, check):
             yield ImageOps.exif_transpose(document)
 
 
+def read_heif(source, scratch, check):
+    frames = scratch / "heif-frames"
+    frames.mkdir()
+    if getattr(sys, "frozen", False):
+        name = "myl-heic-decoder.exe" if os.name == "nt" else "myl-heic-decoder"
+        command = [str(Path(sys._MEIPASS) / "codecs" / name)]
+    else:
+        command = [sys.executable, str(Path(__file__).resolve().parents[1] / "tools" / "heic_decoder.py")]
+    environment = os.environ.copy()
+    environment["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    check()
+    run = subprocess.run(
+        [*command, str(source), str(frames)], env=environment, capture_output=True,
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+    )
+    if run.returncode:
+        raise JobError("HEIC görseli açılamadı.")
+    for path in sorted(frames.glob("*.png")):
+        yield from read_images(path, check)
+        path.unlink()
+
+
 def pixels(frame, format_name):
     if format_name in ("JPEG", "PDF", "BMP"):
         if frame.has_transparency_data:
@@ -107,7 +133,12 @@ def convert(source, relative, scratch, format_name, cancelled) -> Converted:
         raise JobError("Choose an image format for a PDF source.")
     generated = []
     output_pdf = scratch / "converted.pdf"
-    frames = render_pdf(source, check) if pdf_source else read_images(source, check)
+    if pdf_source:
+        frames = render_pdf(source, check)
+    elif source.suffix.lower() in HEIF_EXTENSIONS:
+        frames = read_heif(source, scratch, check)
+    else:
+        frames = read_images(source, check)
     with closing(frames):
         if format_name == "PDF":
             with pikepdf.Pdf.new() as combined:

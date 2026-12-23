@@ -25,6 +25,7 @@ from .conversion import FORMATS, Converted, convert
 from .desktop import completion_sound, open_path, system_dark
 from .engine import EXTENSIONS, Cancelled, JobError, Result, export, fingerprint, overwrite, prepare, target_size
 from .i18n import LANGUAGES, bind, default_language, direction_for, message, render, retranslate, set_language, tr
+from .images import HEIF_EXTENSIONS
 from .preview import show_preview
 from .widgets import HeroGraphic, Modal, NeonBorder, ThemedCombo, TitleBar, box, button, choose_paths, glyph, label, repolish
 
@@ -332,6 +333,7 @@ class App(QWidget):
         card, bottom = box("card", padding=0, spacing=0)
         row = QHBoxLayout()
         row.setContentsMargins(15, 9, 11, 9)
+        row.setSpacing(10)
         stack = QVBoxLayout()
         stack.setSpacing(2)
         self.status = label("Dosya ekleyerek başlayın.", "brand")
@@ -365,8 +367,7 @@ class App(QWidget):
 
         row = QHBoxLayout()
         row.setSpacing(9)
-        row.addWidget(label(f"© {date.today().year} {APP_NAME} v{VERSION}.", "legal"))
-        row.addWidget(label("Tüm hakları saklıdır.", "legal"))
+        row.addWidget(label(f"©{date.today().year} {APP_NAME}", "legal"))
         divider, _ = box("legalRule", padding=0)
         row.addWidget(divider)
         row.addWidget(label("Geliştiren", "legal"))
@@ -381,14 +382,12 @@ class App(QWidget):
         row.addStretch()
         row.addWidget(label("Opaklık", "small"))
         self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
-        self.opacity_slider.setRange(0, 100)
+        self.opacity_slider.setRange(25, 100)
         self.opacity_slider.setValue(100)
         self.opacity_slider.setFixedWidth(100)
         self.opacity_slider.setMinimumHeight(21)
         bind(self.opacity_slider, "Pencere opaklığı", "setAccessibleName")
-        bind(self.opacity_slider, "0% görünüm 5 saniye sonra geri yüklenir. Esc tam opaklığa döner.", "setToolTip")
-        self.opacity_timer = QTimer(self, singleShot=True, interval=5000)
-        self.opacity_timer.timeout.connect(lambda: self.opacity_slider.setValue(100))
+        bind(self.opacity_slider, "Pencere opaklığı %25–%100. Esc tam opaklığa döner.", "setToolTip")
         self.opacity_caption = label("100%", "small")
         self.opacity_caption.setFixedWidth(39)
         self.opacity_slider.valueChanged.connect(self.change_opacity)
@@ -401,9 +400,6 @@ class App(QWidget):
     def change_opacity(self, value):
         self.setWindowOpacity(value / 100)
         bind(self.opacity_caption, f"{value}%")
-        self.opacity_timer.stop()
-        if value == 0:
-            self.opacity_timer.start()
 
     def operation_changed(self):
         conversion = self.operation.currentData()
@@ -682,7 +678,8 @@ class App(QWidget):
             event.acceptProposedAction()
 
     def pick_files(self):
-        patterns = " ".join(f"*{ext}" for ext in sorted(EXTENSIONS))
+        patterns = " ".join(pattern for ext in sorted(EXTENSIONS | HEIF_EXTENSIONS)
+                            for pattern in (f"*{ext}", f"*{ext.upper()}"))
         picked = choose_paths(self, "Dosya ekle", self.last_input, QFileDialog.FileMode.ExistingFiles,
                               [f"{tr('PDF ve görseller')} ({patterns})", f"{tr('Tüm dosyalar')} (*)"])
         if picked:
@@ -708,7 +705,7 @@ class App(QWidget):
                 candidates = ((path, Path()),)
             for source, prefix in candidates:
                 try:
-                    if source.suffix.lower() not in EXTENSIONS or source.is_symlink():
+                    if source.suffix.lower() not in EXTENSIONS | HEIF_EXTENSIONS or source.is_symlink():
                         continue
                     relative = prefix / source.relative_to(root)
                     source = source.resolve(strict=True)
@@ -721,7 +718,12 @@ class App(QWidget):
                     continue
         if len(self.entries) != before:
             self.rebuild_rows()
-            self.schedule()
+            if not self.operation.currentData() and all(
+                entry.source.suffix.lower() in HEIF_EXTENSIONS for entry in self.entries.values()
+            ):
+                self.operation.setCurrentIndex(1)
+            else:
+                self.schedule()
         else:
             self.show_toast("Yeni dosya eklenmedi", "Desteklenen dosyaları seçin veya zaten listede olup olmadığını kontrol edin.")
 
@@ -825,10 +827,16 @@ class App(QWidget):
         self.post(generation, self.finish_analysis)
 
     def show_analysis(self, key, stamp, error):
-        if stamp:
+        if stamp and not self.operation.currentData() and self.entries[key].source.suffix.lower() in HEIF_EXTENSIONS:
+            self.states[key] = "Format dönüştürme"
+            self.details[key] = "HEIC için Format dönüştürme işlemini seçin."
+        elif stamp:
             self.valid[key] = stamp
-        self.states[key] = "Analiz edildi" if stamp else "Analiz başarısız"
-        self.details[key] = error or "Dosya başlığı ve boyutu kontrol edildi. Çıktı işlemden sonra ölçülür."
+            self.states[key] = "Analiz edildi"
+            self.details[key] = "Dosya başlığı ve boyutu kontrol edildi. Çıktı işlemden sonra ölçülür."
+        else:
+            self.states[key] = "Analiz başarısız"
+            self.details[key] = error
         self.update_row(key)
         self.show_details()
 

@@ -9,4 +9,6 @@ Paketler aşağıdaki projelerin bileşenlerini kendi lisansları altında dağ�
 - [Python](https://www.python.org/psf/license/)
 - [PyInstaller](https://pyinstaller.org/en/stable/license.html) paketleyici ve önyükleyici lisansları
 
+HEIC dönüşümünde ana uygulama, giriş ve çıktı dosyalarını bağımsız bir komut satırı programıyla paylaşır. [Kod çözücünün kaynak dosyası](tools/heic_decoder.py) ve [GPL 2.0 lisansı](licenses/GPL-2.0.txt) bu depodadır. [pillow-heif 1.9.0](https://github.com/bigcat88/pillow_heif/tree/v1.9.0) ikili paketi yalnızca bu yardımcı programda bulunur. Bileşenlerin kaynak ve lisans bilgileri yardımcı programdaki pillow-heif paket metaverisine eklenir.
+
 Qt kütüphanelerinin [kaynak dağıtımları](https://download.qt.io/official_releases/qt/) ve [Qt for Python kaynak kodu](https://code.qt.io/cgit/pyside/pyside-setup.git/) yayımlanır. Kullanılan sürüm `requirements.txt` dosyasında belirtilir. [LGPL 3.0](licenses/LGPL-3.0.txt) ve [GPL 3.0](licenses/GPL-3.0.txt) metinleri pakete dahildir. Qt bileşenlerini değiştirmek ve kendi kullanımınız için yeniden birleştirmek üzere, proje kaynak kodunu değiştirilmiş kütüphanelerle çalıştırabilir veya `package_app.py` ile tekrar paketleyebilirsiniz. Uygulamanın telif bildirimi, LGPL kapsamındaki bileşenlere ilişkin haklarınızı sınırlandırmaz.

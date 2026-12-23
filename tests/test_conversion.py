@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pikepdf
 from PIL import Image
+from pillow_heif import from_pillow
 from PySide6.QtCore import QLocale
 
 from myl_compressor.analysis import inspect_file
@@ -12,6 +13,25 @@ from myl_compressor.i18n import CATALOGS, LANGUAGES, default_language
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_heic_to_jpeg_and_png_with_local_decoder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "Fotoğraf.HEIC"
+            from_pillow(Image.new("RGB", (64, 48), (30, 160, 210))).save(source, quality=90)
+            before = source.read_bytes()
+            self.assertEqual(inspect_file(source)[0], len(before))
+            for kind, suffix in (("JPEG", ".jpg"), ("PNG", ".png")):
+                with self.subTest(format=kind):
+                    scratch = root / kind
+                    scratch.mkdir()
+                    result = convert(source, Path(source.name), scratch, kind, lambda: False)
+                    output = result.save(root / "out")
+                    self.assertEqual(output.suffix, suffix)
+                    with Image.open(output) as image:
+                        self.assertEqual(image.format, kind)
+                        self.assertEqual(image.size, (64, 48))
+            self.assertEqual(source.read_bytes(), before)
+
     def test_header_analysis_needs_no_decode(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "sample.png"

@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 from PIL import Image
+from pillow_heif import from_pillow
 from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QPushButton
 
@@ -48,6 +49,10 @@ def main():
         ui.show()
         try:
             assert ui.windowFlags() & Qt.WindowType.FramelessWindowHint
+            ui.opacity_slider.setValue(0)
+            assert (ui.opacity_slider.value(), ui.opacity_slider.maximum()) == (25, 100)
+            assert ui.opacity_caption.text() == "25%"
+            ui.opacity_slider.setValue(100)
             assert len(theme.THEMES) == 10
             for mode in ("light", "dark"):
                 ui.set_appearance(mode)
@@ -122,6 +127,18 @@ def main():
             assert small_path.read_bytes() == small_bytes
             assert key in ui.done_overwriting
             assert not ui.save_button.isEnabled()
+            ui.set_sound(False)
+            ui.clear()
+            heic = folder / "Fotoğraf.HEIC"
+            from_pillow(Image.new("RGB", (64, 48), "#1088ba")).save(heic)
+            ui.add_paths([heic])
+            until(lambda: ui.analysed)
+            assert ui.operation.currentData()
+            assert ui.start_button.isEnabled()
+            ui.start_button.click()
+            until(lambda: ui.finished)
+            result = next(iter(ui.results.values()))
+            assert result.method == "JPG"
         finally:
             ui.close()
             until(lambda: ui.cleanup.done())

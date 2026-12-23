@@ -2,6 +2,11 @@
 
 Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
+## 0.3.2
+
+- **2026-12-23T08:26:00+03:00** — Başlat ve Çıktıları kaydet düğmeleri arasına boşluk eklendi. Alt satırdaki sürüm ve hak bildirimi kaldırıldı. Yıl, geliştirici ve web bağlantısı mevcut tema renkleriyle korundu.
+- **2026-12-23T08:27:11+03:00** — Opaklık aralığı %25–%100 olarak sınırlandı. HEIC ve HEIF görselleri için çevrimdışı giriş desteği ve bağımsız yerel kod çözücü eklendi. HEIC → JPG ve PNG akışları kaynak dosya korunarak doğrulandı.
+
 ## 0.3.1
 
 - **2026-12-22T22:23:00+03:00** — Alt telif satırı sürüm, geliştirici ve tema renkli web bağlantısı bölümlerine ayrıldı. İşlem ve format seçicileri ile seçili dosya satırlarının açık tema kontrastı iyileştirildi.

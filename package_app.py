@@ -1,5 +1,6 @@
 """Build a native distribution on the current operating system."""
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -11,6 +12,15 @@ parser.add_argument("--work", type=Path, default=Path("build"))
 args = parser.parse_args()
 root = Path(__file__).resolve().parent
 args.work.mkdir(parents=True, exist_ok=True)
+codec_dist = args.work.resolve() / "codec-dist"
+codec_work = args.work.resolve() / "codec-build"
+subprocess.run([
+    sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile",
+    "--name=myl-heic-decoder", f"--distpath={codec_dist}", f"--workpath={codec_work}",
+    f"--specpath={args.work.resolve()}", "--collect-all=pillow_heif", "--copy-metadata=pillow-heif",
+    str(root / "tools" / "heic_decoder.py"),
+], check=True)
+codec = codec_dist / ("myl-heic-decoder.exe" if sys.platform == "win32" else "myl-heic-decoder")
 icon = root / "myl_compressor" / "app-icon.png"
 options = [
     "--noconfirm", "--clean", "--name=MYL AI Compressor",
@@ -24,6 +34,7 @@ options = [
     f"--add-data={root / 'licenses'}:licenses",
     f"--add-data={icon}:myl_compressor",
     f"--add-data={root / 'myl_compressor' / 'locales.tsv'}:myl_compressor",
+    f"--add-binary={codec}:codecs",
 ]
 if sys.platform in {"darwin", "win32"}:
     options.append(f"--icon={icon}")

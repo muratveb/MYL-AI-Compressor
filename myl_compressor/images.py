@@ -2,6 +2,8 @@ from pathlib import Path
 
 from PIL import Image, ImageOps, ImageSequence
 
+HEIF_EXTENSIONS = frozenset({".heic", ".heif"})
+
 IMAGE_FORMATS = {
     ".jpg": "JPEG", ".jpeg": "JPEG", ".jpe": "JPEG", ".jfif": "JPEG",
     ".png": "PNG", ".webp": "WEBP", ".avif": "AVIF",

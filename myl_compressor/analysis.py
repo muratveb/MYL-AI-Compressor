@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from .engine import JobError, fingerprint
-from .images import IMAGE_FORMATS
+from .images import HEIF_EXTENSIONS, IMAGE_FORMATS
 
 SIGNATURES = {
     "JPEG": (b"\xff\xd8\xff",),
@@ -17,8 +17,15 @@ def inspect_file(source: Path) -> tuple[int, int, int, int]:
     stamp = fingerprint(source)
     with source.open("rb") as stream:
         data = stream.read(1024)
-    kind = IMAGE_FORMATS.get(source.suffix.lower(), "PDF")
-    if kind == "PDF":
+    suffix = source.suffix.lower()
+    kind = IMAGE_FORMATS.get(suffix, "PDF")
+    if suffix in HEIF_EXTENSIONS:
+        valid = data[4:8] == b"ftyp" and any(
+            data[index:index + 4] in (b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis",
+                                     b"hevm", b"hevs", b"mif1", b"msf1")
+            for index in range(8, min(len(data), 128), 4)
+        )
+    elif kind == "PDF":
         valid = b"%PDF-" in data
     elif kind == "WEBP":
         valid = data[:4] == b"RIFF" and data[8:12] == b"WEBP"

@@ -45,6 +45,15 @@ jobs:
           if ($installed.ExitCode -ne 0 -or !(Test-Path -LiteralPath "$smokeDir/MYL AI Compressor.exe")) {
             throw 'Installer smoke test failed.'
           }
+          $heic = Join-Path $env:RUNNER_TEMP 'sample.HEIC'
+          $decoded = Join-Path $env:RUNNER_TEMP 'myl decoder smoke'
+          New-Item -ItemType Directory -Path $decoded -Force | Out-Null
+          python -c "import sys; from PIL import Image; from pillow_heif import from_pillow; from_pillow(Image.new('RGB', (64, 48), '#1088ba')).save(sys.argv[1])" "$heic"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$smokeDir/_internal/codecs/myl-heic-decoder.exe" "$heic" "$decoded"
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath "$decoded/00000001.png")) {
+            throw 'The installed HEIC decoder could not read the fixture.'
+          }
       - uses: actions/upload-artifact@v6
         with:
           name: windows-x64-setup
