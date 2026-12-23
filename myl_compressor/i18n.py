@@ -44,6 +44,12 @@ ENGLISH = dict(CORE) | {
     "PDF, JPG, PNG, WebP ve diğer görseller": "PDF, JPG, PNG, WebP and other images",
     "Dosya ekleyerek başlayın.": "Add files to get started.",
     "Çıktı klasörü seçilmedi": "No output folder selected",
+    "Çıktı klasörüne erişilemiyor.": "The output folder is unavailable.",
+    "Çıktı klasörü izni saklanamadı.": "The output folder permission could not be saved.",
+    "Son seçilen çıktı klasörü kullanılamıyor. Kaydetmek için yeni bir klasör seçin.":
+        "The last output folder is unavailable. Choose a new folder to save files.",
+    "Küçültme yok": "No reduction",
+    "Hazırlanan çıktı değişti. Dosyayı yeniden işleyin.": "The prepared output changed. Process the file again.",
     "Gerekirse PDF’yi görsele dönüştür": "Rasterize PDF pages if needed",
     "Kaydetme tamamlandığında ding-dong çal": "Play a chime when processing completes",
     "Hareketli neon çerçeve": "Animated neon border",

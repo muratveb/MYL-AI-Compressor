@@ -1,13 +1,13 @@
 # MYL AI Compressor
 
-MYL AI Compressor, SGK'ya yüklenmek üzere PDF ve görselleri bilgisayarınızda sıkıştıran Türkçe bir masaüstü uygulamasıdır. Kaydedilen her dosya **1.000.000 bayttan küçüktür**. Belgeler, geçici önizlemeler ve çıktı dosyaları bilgisayarınızda kalır.
+MYL AI Compressor, PDF ve görselleri bilgisayarınızda sıkıştıran ve dönüştüren Türkçe bir masaüstü uygulamasıdır. Sıkıştırma çıktıları **1.000.000 bayttan küçüktür**. Belgeler, geçici önizlemeler ve çıktı dosyaları bilgisayarınızda kalır.
 
 ## Kullanım
 
 1. **Dosya ekle** ile bir veya birden çok dosya seçin. **Klasör ekle** ile alt klasörler de taranır. Dosya ve klasörleri uygulamaya sürükleyip bırakabilirsiniz.
-2. Analiz girişleri sırayla kontrol eder. Tablodaki `≤` değerleri hedef boyuttur. **Sıkıştırmaya başla** düğmesinden sonra ölçülmüş çıktı boyutu görünür. **Format dönüştürme** modunda çıktı türünü seçip **Dönüştürmeye başla**'ya basın. Bir PDF'nin sayfaları ayrı görseller olarak kaydedilir. Her çıktı dosyası 1 MB sınırına tabidir.
+2. Analiz girişleri sırayla kontrol eder. Tablodaki `≤` değerleri hedef boyuttur. **Sıkıştırmaya başla** düğmesinden sonra ölçülmüş çıktı boyutu görünür. **Format dönüştürme** modunda çıktı türünü seçip **Dönüştürmeye başla**'ya basın. Dönüştürme **Küçültme yok** ayarıyla başlar. İsteğe bağlı olarak küçültme çubuğundan **1 MB sınırı** veya bir yüzde seçin. Yüzde, dönüştürülen dosyanın boyutuna uygulanır. PDF sayfaları ayrı görseller olarak kaydedilir.
 3. Bir satırı seçip **Önizlemeyi aç** ile deneme çıktısını uygulama içinde inceleyin. Çok sayfalı çıktılarda sayfalar arasında geçebilirsiniz. Özellikle **İleri PDF** satırlarında küçük yazıları ve barkodları kontrol edin.
-4. Kaydedilecek dosyaları tablonun solundaki kutularda işaretleyin. **Klasöre kopyala** seçeneğiyle çıktılara `_myl` eklenir ve alt klasör yapısı korunur. **İlgili dosyanın üzerine yaz** seçeneğiyle onaydan sonra işaretli dosyalar özgün konumlarında değiştirilir. Aynı içerikte kalan kaynakların üzerine yazılmaz. Kaydedilen dosyanın bayt sayısı ölçülen denemeyle aynıdır.
+4. Kaydedilecek dosyaları tablonun solundaki kutularda işaretleyin. **Klasöre kopyala** seçeneğiyle çıktılara `_myl` eklenir ve alt klasör yapısı korunur. Uygulama son çıktı klasörünü hatırlar. Klasör kullanılamıyorsa kaydetmeden önce yeni bir klasör seçin. **İlgili dosyanın üzerine yaz** seçeneğiyle onaydan sonra işaretli dosyalar özgün konumlarında değiştirilir. Aynı içerikte kalan kaynakların üzerine yazılmaz. Kaydedilen dosyanın bayt sayısı ölçülen denemeyle aynıdır.
 
 **Ayarlar** ekranında 10 renk teması, açık/koyu görünüm, hareketli neon çerçeve ve 30 dil seçeneği bulunur. Dil, uygulama yeniden başlatılmadan değişir. İlk açılışta işletim sistemi dili kullanılır. Desteklenmeyen diller ve eksik yardımcı çeviriler İngilizceye döner. İşlem bitince bildirim görünür. Sağ alttan pencere opaklığını %25–%100 arasında ayarlayabilirsiniz.
 

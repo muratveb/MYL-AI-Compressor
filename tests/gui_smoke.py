@@ -3,6 +3,7 @@ import random
 import tempfile
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 from pillow_heif import from_pillow
@@ -101,7 +102,11 @@ def main():
             until(lambda: ui.finished)
             key, result = next((key, result) for key, result in ui.results.items() if result.source.samefile(path))
             assert result.size < first.size and result.size <= result.target
-            ui.output = folder / "Çıktılar"
+            destination = folder / "Çıktılar"
+            destination.mkdir()
+            with patch.object(app, "choose_paths", return_value=[str(destination)]):
+                ui.pick_output()
+            assert ui.output == destination
             ui.save_button.click()
             until(lambda: not ui.exporting and ui.toast.isVisible())
             assert not sounds
@@ -134,11 +139,34 @@ def main():
             ui.add_paths([heic])
             until(lambda: ui.analysed)
             assert ui.operation.currentData()
+            assert ui.percent.text() == "Küçültme yok" and ui.slider.isEnabled()
+            ui.limit_button.click()
+            assert ui.percent.text() == "1 MB sınırı"
+            ui.slider.setValue(-1)
+            until(lambda: ui.analysed)
             assert ui.start_button.isEnabled()
             ui.start_button.click()
             until(lambda: ui.finished)
             result = next(iter(ui.results.values()))
             assert result.method == "JPG"
+            reloaded = QSettings(str(folder / "preferences.ini"), QSettings.Format.IniFormat)
+            restored = app.App(reloaded)
+            try:
+                assert restored.output == destination
+                relocated = folder / "Yeni çıktı"
+                destination.rename(relocated)
+                with patch.object(app, "choose_paths", return_value=[]):
+                    QTimer.singleShot(50, lambda: choose_confirmation("Çıktı klasörü seç"))
+                    assert not restored.require_output()
+                assert restored.output is None
+                with patch.object(app, "choose_paths", return_value=[str(relocated)]):
+                    QTimer.singleShot(50, lambda: choose_confirmation("Çıktı klasörü seç"))
+                    assert restored.require_output()
+                assert restored.output == relocated
+                assert reloaded.value("files/outputPath") == str(relocated)
+            finally:
+                restored.close()
+                until(lambda: restored.cleanup.done())
         finally:
             ui.close()
             until(lambda: ui.cleanup.done())

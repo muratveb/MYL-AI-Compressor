@@ -56,7 +56,10 @@ def decode_heic(source: Path, directory: Path):
     try:
         if not document or not png_type:
             raise JobError("HEIC görseli açılamadı.")
-        for index in range(count(document)):
+        frame_count = count(document)
+        if not frame_count:
+            raise JobError("HEIC görseli açılamadı.")
+        for index in range(frame_count):
             check_size(document, index)
             path = directory / f"{index + 1:08}.png"
             output_url = url(path)
