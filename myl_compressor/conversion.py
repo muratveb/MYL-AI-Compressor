@@ -12,7 +12,7 @@ import pikepdf
 import pypdfium2 as pdfium
 from PIL import Image, ImageOps
 
-from .engine import Cancelled, JobError, Result, export, fingerprint, prepare
+from .engine import LIMIT, Cancelled, JobError, Result, export, fingerprint, prepare
 from .images import HEIF_EXTENSIONS
 
 FORMATS = {
@@ -39,6 +39,10 @@ class Converted:
     @property
     def method(self):
         return self.files[0][0].prepared.suffix[1:].upper()
+
+    @property
+    def meets_target(self):
+        return all(result.size <= result.target for result, _ in self.files)
 
     def save(self, folder: Path):
         if fingerprint(self.source) != self.stamp:
@@ -126,10 +130,14 @@ def save_frame(frame, output, format_name):
         "PDF": {"resolution": 150, "quality": 90},
         "TIFF": {"compression": "tiff_adobe_deflate"},
     }.get(format_name, {})
-    pixels(frame, format_name).save(output, format=format_name, **options)
+    encoded = pixels(frame, format_name)
+    profile = frame.info.get("icc_profile")
+    if profile and encoded.mode == frame.mode and format_name in ("JPEG", "PNG", "WEBP", "AVIF", "TIFF"):
+        options["icc_profile"] = profile
+    encoded.save(output, format=format_name, **options)
 
 
-def convert(source, relative, scratch, format_name, cancelled) -> Converted:
+def convert(source, relative, scratch, format_name, cancelled, *, reduction=None) -> Converted:
     def check():
         if cancelled():
             raise Cancelled()
@@ -175,9 +183,15 @@ def convert(source, relative, scratch, format_name, cancelled) -> Converted:
     check()
     for index, path in enumerate(generated, 1):
         check()
-        prepared = scratch / f"output-{index}"
-        prepared.mkdir()
-        actual = prepare(path, prepared, 0, True, cancelled)
+        if reduction is None:
+            converted_stamp = fingerprint(path)
+            size = converted_stamp[0]
+            actual = Result(path, path, size, size, size, format_name, converted_stamp, size_limit=None)
+        else:
+            prepared = scratch / f"output-{index}"
+            prepared.mkdir()
+            size_limit = LIMIT if reduction == 0 else None
+            actual = prepare(path, prepared, reduction, True, cancelled, size_limit=size_limit)
         page_suffix = f"_p{index:03}" if multiple else ""
         name = relative.with_name(f"{relative.stem}_{stamp_suffix}{page_suffix}{suffix}")
         results.append((actual, name))

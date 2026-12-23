@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import queue
 import shutil
+import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -10,7 +11,8 @@ from pathlib import Path
 from threading import Event
 
 from PySide6.QtCore import (
-    QEasingCurve, QEvent, QLibraryInfo, QPropertyAnimation, QRectF, QSettings, QSize, QTimer, QTranslator, Qt, QUrl,
+    QByteArray, QEasingCurve, QEvent, QLibraryInfo, QPropertyAnimation, QRectF, QSettings, QSignalBlocker,
+    QSize, QTimer, QTranslator, Qt, QUrl,
 )
 from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPixmap, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
@@ -43,6 +45,13 @@ def readable_size(value):
     if value < 1_000_000:
         return f"{value / 1000:.3f} KB".replace(".", ",")
     return f"{value / 1_000_000:.2f} MB".replace(".", ",")
+
+
+def usable_folder(folder):
+    try:
+        return folder is not None and folder.is_dir() and os.access(folder, os.W_OK | os.X_OK)
+    except OSError:
+        return False
 
 
 class App(QWidget):
@@ -87,6 +96,9 @@ class App(QWidget):
         self.cancel = Event()
         self.work_dir = None
         self.output = None
+        self.output_access = None
+        self.output_missing = False
+        self.use_bookmarks = sys.platform == "darwin" and bool(os.environ.get("APP_SANDBOX_CONTAINER_ID"))
         self.last_input = Path.home()
         self.exporting = False
         self.finished = False
@@ -96,7 +108,9 @@ class App(QWidget):
         self.themed_icons = []
         self.controls = []
         self.overwrite_mode = False
+        self.compression_reduction = 0
         self.build()
+        self.restore_output()
         self.apply_theme()
         self.schedule_timer = QTimer(self, singleShot=True, interval=260)
         self.schedule_timer.timeout.connect(self.start_preview)
@@ -104,6 +118,8 @@ class App(QWidget):
         self.poll_timer.timeout.connect(self.poll)
         self.poll_timer.start()
         QApplication.styleHints().colorSchemeChanged.connect(self.system_theme_changed)
+        if self.output_missing:
+            QTimer.singleShot(0, self.require_output)
 
     def named_button(self, text, action, role="", icon=None, tooltip="", tone="muted"):
         item = button(text, action, role, tooltip)
@@ -283,7 +299,7 @@ class App(QWidget):
         row = QHBoxLayout()
         row.addWidget(label("Hedef küçültme", "muted"))
         row.addStretch(1)
-        self.percent = label("Otomatik", "annotation")
+        self.percent = label("1 MB sınırı", "annotation")
         row.addWidget(self.percent)
         column.addLayout(row)
         self.slider = QSlider(Qt.Orientation.Horizontal)
@@ -294,7 +310,12 @@ class App(QWidget):
         self.controls.append(self.slider)
         column.addWidget(self.slider)
         ends = QHBoxLayout()
-        ends.addWidget(label("1 MB sınırı", "small"))
+        self.limit_button = self.named_button("1 MB sınırı", lambda: self.slider.setValue(0), "ghost")
+        self.controls.append(self.limit_button)
+        self.limit_button.hide()
+        self.slider_minimum = label("1 MB sınırı", "small")
+        ends.addWidget(self.slider_minimum)
+        ends.addWidget(self.limit_button)
         ends.addStretch(1)
         ends.addWidget(label("%95", "small"))
         column.addLayout(ends)
@@ -407,8 +428,13 @@ class App(QWidget):
         self.replace_mode.setVisible(not conversion)
         self.copy_mode.setChecked(True)
         self.set_overwrite(False)
-        self.slider.setEnabled(not conversion)
-        self.raster_box.setEnabled(not conversion)
+        with QSignalBlocker(self.slider):
+            self.slider.setMinimum(-1 if conversion else 0)
+            self.slider.setValue(-1 if conversion else self.compression_reduction)
+        self.raster_box.setVisible(not conversion)
+        self.slider_minimum.setVisible(not conversion)
+        self.limit_button.setVisible(conversion)
+        self.update_reduction_label(self.slider.value())
         bind(self.start_button, "Dönüştürmeye başla" if conversion else "Sıkıştırmaya başla")
         self.schedule()
 
@@ -778,8 +804,19 @@ class App(QWidget):
         self.refresh_save()
 
     def slider_changed(self, value):
-        bind(self.percent, f"%{value}" if value else "Otomatik")
+        if not self.operation.currentData():
+            self.compression_reduction = value
+        self.update_reduction_label(value)
         self.schedule()
+
+    def update_reduction_label(self, value):
+        if value < 0:
+            caption = "Küçültme yok"
+        elif value == 0:
+            caption = "1 MB sınırı"
+        else:
+            caption = f"%{value}"
+        bind(self.percent, caption)
 
     def schedule(self, _state=None):
         self.schedule_timer.stop()
@@ -889,7 +926,8 @@ class App(QWidget):
                 if fingerprint(entry.source) != stamp:
                     raise JobError("Kaynak dosya değişti. Dosyayı listeye yeniden ekleyin.")
                 if output_format:
-                    result = convert(entry.source, entry.relative, scratch, output_format, cancel.is_set)
+                    result = convert(entry.source, entry.relative, scratch, output_format, cancel.is_set,
+                                     reduction=None if reduction < 0 else reduction)
                 else:
                     result = prepare(entry.source, scratch, reduction, raster, cancel.is_set)
             except Cancelled:
@@ -922,7 +960,7 @@ class App(QWidget):
         if result:
             self.results[key] = result
             if isinstance(result, Converted):
-                self.states[key] = "Hazır"
+                self.states[key] = "Hazır" if result.meets_target else "Hedefin üzerinde"
                 self.details[key] = message("{count} çıktı · {format} · {size}",
                                             count=len(result.files), format=result.method, size=readable_size(result.size))
             else:
@@ -973,7 +1011,8 @@ class App(QWidget):
             estimate.setText("—")
         estimate.setForeground(QColor(self.colors["strong" if result else "muted"]))
         gain = max(0, (1 - result.size / result.original_size) * 100) if result else 0
-        saving.setText(f"%{gain:.1f}".replace(".", ",") if isinstance(result, Result) else "—")
+        reduced = isinstance(result, Result) or (isinstance(result, Converted) and self.slider.value() >= 0)
+        saving.setText(f"%{gain:.1f}".replace(".", ",") if reduced else "—")
         status.setText(tr(state))
         status.setToolTip(render(self.details.get(key, state)))
         status.setForeground(QColor(ready_color))
@@ -1018,14 +1057,83 @@ class App(QWidget):
         self.destination.setToolTip(full)
         self.open_button.setEnabled(self.output is not None)
 
+    def restore_output(self):
+        saved_path = self.preferences.value("files/outputPath", "")
+        if saved_path:
+            try:
+                if self.use_bookmarks:
+                    from .macos_bookmarks import FolderAccess
+
+                    bookmark = self.preferences.value("files/outputBookmark", QByteArray())
+                    self.output_access = FolderAccess(bytes(bookmark))
+                    folder = self.output_access.path
+                else:
+                    folder = Path(saved_path)
+                if not usable_folder(folder):
+                    raise OSError()
+                self.output = folder
+                self.remember_output(self.output_access.bookmark if self.output_access else None)
+            except OSError:
+                self.clear_output()
+        self.update_destination()
+
+    def remember_output(self, bookmark=None):
+        self.preferences.setValue("files/outputPath", str(self.output))
+        if bookmark is not None:
+            self.preferences.setValue("files/outputBookmark", QByteArray(bookmark))
+        self.preferences.sync()
+
+    def clear_output(self):
+        if self.output_access:
+            self.output_access.close()
+            self.output_access = None
+        self.output = None
+        self.output_missing = True
+        self.update_destination()
+
     def pick_output(self):
         picked = choose_paths(self, "Çıktı klasörü", self.output or self.last_input, QFileDialog.FileMode.Directory)
         if picked:
-            self.output = Path(picked[0])
+            folder = Path(picked[0])
+            try:
+                if not usable_folder(folder):
+                    raise OSError("Çıktı klasörüne erişilemiyor.")
+                bookmark = None
+                if self.use_bookmarks:
+                    from .macos_bookmarks import create_bookmark
+
+                    bookmark = create_bookmark(folder)
+            except OSError as exc:
+                self.show_toast("Çıktı klasörü açılamadı", tr(str(exc)))
+                return
+            if self.output_access:
+                self.output_access.close()
+                self.output_access = None
+            self.output = folder
+            self.output_missing = False
+            self.remember_output(bookmark)
             self.update_destination()
 
+    def require_output(self):
+        if usable_folder(self.output):
+            return True
+        if self.output is not None:
+            self.clear_output()
+        if self.output_missing:
+            dialog = self.dialog("Çıktı klasörüne erişilemiyor.", 450)
+            note = label("Son seçilen çıktı klasörü kullanılamıyor. Kaydetmek için yeni bir klasör seçin.", "muted")
+            note.setWordWrap(True)
+            dialog.content.addWidget(note)
+            dialog.actions(button("Vazgeç", dialog.reject), button("Çıktı klasörü seç", dialog.accept, "primary"))
+            accepted = dialog.exec() == QDialog.DialogCode.Accepted
+            dialog.deleteLater()
+            if not accepted:
+                return False
+        self.pick_output()
+        return self.output is not None
+
     def reveal(self):
-        if self.output:
+        if self.require_output():
             try:
                 open_path(self.output)
             except OSError as exc:
@@ -1063,10 +1171,8 @@ class App(QWidget):
             changing = sum(self.results[key].method != "Özgün kopya" for key in keys)
             if changing and not self.confirm_overwrite(changing):
                 return
-        elif self.output is None:
-            self.pick_output()
-            if self.output is None:
-                return
+        elif not self.require_output():
+            return
         self.exporting = True
         for widget in self.controls:
             widget.setEnabled(False)
@@ -1090,6 +1196,8 @@ class App(QWidget):
                     saved += int(changed)
                     unchanged += int(not changed)
                 else:
+                    if not usable_folder(output):
+                        raise JobError("Çıktı klasörüne erişilemiyor.")
                     destination = result.save(output) if isinstance(result, Converted) else export(result, output, entry.relative)
                     state = "Kaydedildi"
                     saved += 1
@@ -1123,7 +1231,11 @@ class App(QWidget):
         if unchanged:
             detail.append(message("{unchanged} dosya zaten sınır içindeydi.", unchanged=unchanged))
         bind(self.status, title)
-        self.show_toast(title, tuple(detail) or "Tüm çıktılar 1 MB sınırının altında.")
+        if not detail and (not self.operation.currentData() or self.slider.value() == 0):
+            detail.append("Tüm çıktılar 1 MB sınırının altında.")
+        self.show_toast(title, tuple(detail))
+        if failed and not self.overwrite_mode and not usable_folder(self.output):
+            self.require_output()
         if self.sound:
             self.pool.submit(self.play_sound, self.generation)
 
@@ -1143,6 +1255,9 @@ class App(QWidget):
             self.hide()
             event.ignore()
         else:
+            if self.output_access:
+                self.output_access.close()
+                self.output_access = None
             event.accept()
 
 

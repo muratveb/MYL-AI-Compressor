@@ -2,6 +2,13 @@
 
 Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
+## 0.3.4
+
+- **2026-12-23T09:01:00+03:00** — Format dönüştürme varsayılan olarak küçültmesiz çalışır. 1 MB sınırı ve yüzdeyle küçültme çubuktan seçilebilir.
+- **2026-12-23T09:01:00+03:00** — iPhone HEIC fotoğraflarının JPEG olarak tam çözünürlükte kaydedilmesi doğrulandı. Destekleyen çıktı formatlarında renk profili korunur.
+- **2026-12-23T09:01:00+03:00** — Son çıktı klasörü yeniden açılışta yüklenir. Klasör kullanılamadığında uygulama uyarı gösterir ve kaydetmeden önce yeni bir klasör ister. Mac App Store paketi klasör iznini güvenlik kapsamlı yer imiyle saklar.
+- **2026-12-23T09:03:00+03:00** — macOS paketlemesi, imzalamadan önce derleme kopyasının dosya özniteliklerini temizler ve gömülü çerçeveleri uygulamadan önce imzalar.
+
 ## 0.3.3
 
 - **2026-12-23T08:45:00+03:00** — macOS paketine gerçek sürüm ve macOS 15 taban bilgisi eklendi. Apple paketleme akışı kod imzası doğrulaması, Mac App Store profili ve imzalı yükleyici desteği aldı. Sandbox altında yerel dosya seçici ve macOS Image I/O ile HEIC çözme eklendi.

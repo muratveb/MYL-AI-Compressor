@@ -72,6 +72,15 @@ if sys.platform == "darwin":
     })
     info_path.write_bytes(plistlib.dumps(info))
     sign = ["codesign", "--force", "--sign", args.mac_distribution or "-"]
+    if args.mac_distribution:
+        sign.append("--timestamp")
+    subprocess.run(["xattr", "-cr", str(app)], check=True)
+    # PyInstaller signs individual libraries during collection. Seal the assembled
+    # frameworks before the application, including after a failed initial bundle sign.
+    frameworks = (app / "Contents" / "Frameworks").rglob("*.framework")
+    for framework in sorted(frameworks, key=lambda path: len(path.parts), reverse=True):
+        if not framework.is_symlink():
+            subprocess.run([*sign, str(framework)], check=True)
     if args.mac_profile:
         profile = plistlib.loads(subprocess.check_output(["security", "cms", "-D", "-i", str(args.mac_profile)]))
         profile_rights = profile["Entitlements"]
@@ -86,8 +95,9 @@ if sys.platform == "darwin":
             "com.apple.developer.team-identifier": team,
             "com.apple.security.app-sandbox": True,
             "com.apple.security.files.user-selected.read-write": True,
+            "com.apple.security.files.bookmarks.app-scope": True,
         }))
-        sign.extend(["--timestamp", "--entitlements", str(entitlements)])
+        sign.extend(["--entitlements", str(entitlements)])
     subprocess.run([*sign, str(app)], check=True)
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
     if args.mac_profile:

@@ -38,6 +38,28 @@ class WorkflowTests(unittest.TestCase):
             path.write_bytes(b"\x89PNG\r\n\x1a\n")
             self.assertEqual(inspect_file(path)[0], 8)
 
+    def test_conversion_only_reduces_size_when_requested(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "sample.png"
+            Image.new("RGB", (1000, 1000), "blue").save(source)
+            sizes = {}
+            for reduction in (None, 0, 20):
+                with self.subTest(reduction=reduction):
+                    scratch = root / str(reduction)
+                    scratch.mkdir()
+                    result = convert(source, Path(source.name), scratch, "BMP", lambda: False, reduction=reduction)
+                    output = result.save(root / "out")
+                    sizes[reduction] = output.stat().st_size
+                    self.assertEqual(result.size, sizes[reduction])
+                    if reduction is None:
+                        with Image.open(output) as image:
+                            self.assertEqual(image.size, (1000, 1000))
+            self.assertGreater(sizes[None], 1_000_000)
+            self.assertLess(sizes[0], 1_000_000)
+            self.assertGreater(sizes[20], 1_000_000)
+            self.assertLessEqual(sizes[20], sizes[None] * .8)
+
     def test_pdf_to_jpeg_exports_every_page(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
