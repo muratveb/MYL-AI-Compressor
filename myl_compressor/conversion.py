@@ -78,6 +78,14 @@ def read_images(path, check):
 def read_heif(source, scratch, check):
     frames = scratch / "heif-frames"
     frames.mkdir()
+    if sys.platform == "darwin":
+        from .macos_heic import decode_heic
+
+        with closing(decode_heic(source, frames)) as decoded:
+            for path in decoded:
+                yield from read_images(path, check)
+                path.unlink()
+        return
     if getattr(sys, "frozen", False):
         name = "myl-heic-decoder.exe" if os.name == "nt" else "myl-heic-decoder"
         command = [str(Path(sys._MEIPASS) / "codecs" / name)]

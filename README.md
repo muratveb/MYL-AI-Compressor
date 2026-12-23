@@ -43,4 +43,4 @@ Geliştirme ve yerel paketleme için aynı ortamda `requirements-build.txt` bağ
 
 **© 2026 Murat Yalçın - www.muratyalcin.com.tr.** Tüm hakları saklıdır.
 
-[Ekran görüntülü tanıtım](https://muratveb.github.io/MYL-AI-Compressor/) · [Değişiklik günlüğü](CHANGELOG.md) · [Telif](LICENSE.md) · [Üçüncü taraf lisansları](THIRD_PARTY.md)
+[Ekran görüntülü tanıtım](https://muratveb.github.io/MYL-AI-Compressor/) · [Mağaza paketleme](STORE.md) · [Değişiklik günlüğü](CHANGELOG.md) · [Telif](LICENSE.md) · [Üçüncü taraf lisansları](THIRD_PARTY.md)

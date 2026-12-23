@@ -2,6 +2,11 @@
 
 Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
+## 0.3.3
+
+- **2026-12-23T08:45:00+03:00** — macOS paketine gerçek sürüm ve macOS 15 taban bilgisi eklendi. Apple paketleme akışı kod imzası doğrulaması, Mac App Store profili ve imzalı yükleyici desteği aldı. Sandbox altında yerel dosya seçici ve macOS Image I/O ile HEIC çözme eklendi.
+- **2026-12-23T08:46:00+03:00** — Microsoft Partner Center kimliğiyle MSIX oluşturma aracı, mağaza gönderim belgeleri ve uygulama gizlilik politikası eklendi.
+
 ## 0.3.2
 
 - **2026-12-23T08:26:00+03:00** — Başlat ve Çıktıları kaydet düğmeleri arasına boşluk eklendi. Alt satırdaki sürüm ve hak bildirimi kaldırıldı. Yıl, geliştirici ve web bağlantısı mevcut tema renkleriyle korundu.

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+import sys
+
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QBrush, QConicalGradient, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
@@ -247,6 +250,13 @@ class Modal(QDialog):
 
 
 def choose_paths(parent, title, initial, mode, filters=None):
+    if sys.platform == "darwin" and os.environ.get("APP_SANDBOX_CONTAINER_ID"):
+        if mode == QFileDialog.FileMode.Directory:
+            chosen = QFileDialog.getExistingDirectory(parent, tr(title), str(initial))
+            return [chosen] if chosen else []
+        files, _selected_filter = QFileDialog.getOpenFileNames(parent, tr(title), str(initial),
+                                                               ";;".join(filters or []))
+        return files
     dialog = Modal(parent, title, width=820)
     chooser = QFileDialog(dialog, tr(title), str(initial))
     chooser.setOption(QFileDialog.Option.DontUseNativeDialog)
