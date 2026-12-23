@@ -70,6 +70,8 @@ def main():
             ui.set_neon(False)
             assert not ui.neon.timer.isActive()
 
+            ui.opacity_slider.setValue(85)
+
             def test_language_picker():
                 dialog = QApplication.activeModalWidget()
                 assert dialog is not None
@@ -80,6 +82,7 @@ def main():
                 assert "Traitement terminé" in ui.toast_title.text()
                 assert "prévisualiser" in ui.toast_body.text()
                 assert len(ui.results) == 2
+                assert ui.opacity_caption.text() == "85%"
                 picker.setCurrentIndex(picker.findData("tr"))
                 assert dialog.windowTitle() == "Ayarlar"
                 dialog.reject()

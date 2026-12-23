@@ -400,7 +400,7 @@ class App(QWidget):
 
     def change_opacity(self, value):
         self.setWindowOpacity(value / 100)
-        self.opacity_caption.setText(f"{value}%")
+        bind(self.opacity_caption, f"{value}%")
         self.opacity_timer.stop()
         if value == 0:
             self.opacity_timer.start()
