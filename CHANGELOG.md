@@ -7,6 +7,7 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 - **2026-12-24T09:22:25+03:00** — Microsoft Store MSIX sürüm gereksinimi (`Major >= 1`, `Revision = 0`) için uygulama sürümü `1.0.0`'a yükseltildi ve NSIS varsayılan sürümü eşitlendi.
 - **2026-12-24T09:22:25+03:00** — `tools/build_msix.py` doğrudan çalıştırmada görülen modül içe aktarma hatası giderildi; Windows SDK `makeappx.exe` otomatik bulma, kimlik/yayıncı/sürüm doğrulamaları, `--display-name` ve `--overwrite` desteği ile RGBA simge dönüştürme eklendi.
 - **2026-12-24T09:22:25+03:00** — MSIX paketleme aracı için birim testleri, Windows CI akışında gerçek `makeappx.exe` doğrulaması, isteğe bağlı `Microsoft Store MSIX` GitHub Actions iş akışı, `tools/build_windows_store.ps1` yardımcı betiği ve güncellenmiş `STORE.md` rehberi eklendi.
+- **2026-12-24T11:06:18+03:00** — `README.md` ve GitHub Pages tanıtım sayfası (`docs/index.html`, `docs/screen.css`), sentetik `1440×900` Türkçe ve İngilizce WebP ekran görüntüleri (`docs/assets/tr/`, `docs/assets/en/`) ile çift dilli açıklamalar ve özellik listeleriyle güncellendi.
 
 ## 0.3.4
 

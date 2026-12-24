@@ -1,8 +1,35 @@
 # MYL AI Compressor
 
-MYL AI Compressor, PDF ve görselleri bilgisayarınızda sıkıştıran ve dönüştüren Türkçe bir masaüstü uygulamasıdır. Sıkıştırma çıktıları **1.000.000 bayttan küçüktür**. Belgeler, geçici önizlemeler ve çıktı dosyaları bilgisayarınızda kalır.
+[Türkçe](#türkçe) · [English](#english) · [Canlı Tanıtım / Live Showcase](https://muratveb.github.io/MYL-AI-Compressor/) · [Sürümler / Releases](https://github.com/muratveb/MYL-AI-Compressor/releases) · [Mağaza Paketleme / Store Packaging](STORE.md)
 
-## Kullanım
+---
+
+## Türkçe
+
+**MYL AI Compressor**, PDF ve görselleri tamamen bilgisayarınızda, çevrimdışı olarak sıkıştıran ve dönüştüren bir masaüstü uygulamasıdır. Belgeleriniz, geçici önizlemeleriniz ve çıktı dosyalarınız cihazınızda kalır; reklam, analitik, hesap kaydı veya telemetri içermez. Sıkıştırma çıktıları **1.000.000 bayttan küçüktür**.
+
+### Öne çıkan özellikler
+
+- PDF ve görsellerde çevrimdışı sıkıştırma (`1.000.000` bayt altı hedef)
+- Çevrimdışı format dönüştürme (HEIC/HEIF dahil; PDF sayfalarını ayrı görsellere aktarma)
+- Çok sayfalı destekli uygulama içi çıktı önizleme
+- Sürükle-bırak, alt klasör tarama ve son çıktı klasörünü hatırlama
+- Onaylı üzerine yazma veya `_myl` ekiyle ayrı klasöre kaydetme
+- 10 renk teması, açık/koyu görünüm, hareketli neon çerçeve, pencere opaklığı (%25–%100) ve 30 arayüz dili
+
+### Ekran görüntüleri (Türkçe)
+
+| Dosya sıkıştırma (koyu tema) | Format dönüştürme ve HEIC |
+| --- | --- |
+| ![MYL AI Compressor Türkçe dosya sıkıştırma koyu tema](docs/assets/tr/compression-dark.webp) | ![MYL AI Compressor Türkçe format dönüştürme ve HEIC](docs/assets/tr/conversion-dark.webp) |
+| **Açık tema** | **Çok sayfalı PDF önizleme** |
+| ![MYL AI Compressor Türkçe dosya sıkıştırma açık tema](docs/assets/tr/compression-light.webp) | ![MYL AI Compressor Türkçe uygulama içi PDF önizleme](docs/assets/tr/preview-dark.webp) |
+
+**Ayarlar, 10 renk teması ve 30 dil**
+
+![MYL AI Compressor Türkçe ayarlar ve temalar](docs/assets/tr/settings-dark.webp)
+
+### Kullanım
 
 1. **Dosya ekle** ile bir veya birden çok dosya seçin. **Klasör ekle** ile alt klasörler de taranır. Dosya ve klasörleri uygulamaya sürükleyip bırakabilirsiniz.
 2. Analiz girişleri sırayla kontrol eder. Tablodaki `≤` değerleri hedef boyuttur. **Sıkıştırmaya başla** düğmesinden sonra ölçülmüş çıktı boyutu görünür. **Format dönüştürme** modunda çıktı türünü seçip **Dönüştürmeye başla**'ya basın. Dönüştürme **Küçültme yok** ayarıyla başlar. İsteğe bağlı olarak küçültme çubuğundan **1 MB sınırı** veya bir yüzde seçin. Yüzde, dönüştürülen dosyanın boyutuna uygulanır. PDF sayfaları ayrı görseller olarak kaydedilir.
@@ -13,13 +40,13 @@ MYL AI Compressor, PDF ve görselleri bilgisayarınızda sıkıştıran ve dön�
 
 **HEIC ve HEIF** dosyaları çevrimdışı olarak JPG, PNG, WebP ve diğer çıktı türlerine dönüştürülebilir. Listeye yalnızca bu türler eklendiğinde uygulama otomatik olarak **Format dönüştürme** moduna geçer. Karma listelerde bu modu menüden seçin.
 
-## Dosya türleri ve kalite
+### Dosya türleri ve kalite
 
 - **PDF.** İlk geçiş kayıpsızdır. Gerekirse uygun gömülü tarama görselleri tekrar sıkıştırılır ve seçilebilir metin korunur. İleri seçenek açıkken, gerekirse sayfalar görsele dönüştürülür. Bu yöntemde sayfadaki metin seçimi, arama, yer imleri ve PDF erişilebilirlik yapısı kaybolabilir. Dijital imzalı ve parola korumalı PDF'ler değiştirilmez. Form, açıklama veya dosya eki olan belgelerde sayfaları görsele dönüştürme devreye girmez.
 - **Görsel.** JPG, JPEG, JPE, JFIF, PNG, WebP, AVIF, TIFF, BMP ve GIF desteklenir. Dosya uzantısı korunur. JPEG, WebP ve AVIF'te kalite, gerekli olduğunda çözünürlük ayarlanır. Çok sayfalı TIFF'te sayfalar korunur. Animasyonlu ve çok kareli diğer görseller sınırı karşılıyorsa özgün kopya olarak kaydedilebilir. Sıkıştırılmış görsel çıktılarında EXIF gibi üstverilerin tamamı korunmayabilir.
-- **Sınır.** Hedefe ulaşamayan, bozuk veya korumalı dosyaların nedeni tabloda gösterilir. Çok uzun PDF'ler ve karmaşık taramalarda okunabilirlik ayarları içinde 1 MB'a inmek mümkün olmayabilir. SGK'nın kabul ettiği dosya türleri kullanılmalıdır.
+- **Sınır.** Hedefe ulaşamayan, bozuk veya korumalı dosyaların nedeni tabloda gösterilir. Çok uzun PDF'ler ve karmaşık taramalarda okunabilirlik ayarları içinde 1 MB'a inmek mümkün olmayabilir.
 
-## Çalıştırma
+### Çalıştırma
 
 [GitHub sürümleri](https://github.com/muratveb/MYL-AI-Compressor/releases) etiketli paketleri, [GitHub Actions](https://github.com/muratveb/MYL-AI-Compressor/actions) ise derleme çıktılarını gösterir. Windows paketi x64, macOS paketleri Apple silicon ve Intel, Linux paketi x64 içindir. Paketleri arşivden çıkartın. Linux paketi bir masaüstü oturumu gerektirir. macOS paketi Apple noter onayına sahip olmayabilir.
 
@@ -39,8 +66,74 @@ python -m venv .venv
 
 Geliştirme ve yerel paketleme için aynı ortamda `requirements-build.txt` bağımlılıklarını yükleyin, `python -m unittest discover -s tests -v` ile test edin ve `python package_app.py` çalıştırın. PyInstaller paketleri hedef işletim sisteminde üretilir.
 
-## Hakkında
+### Hakkında
 
 **© 2026 Murat Yalçın - www.muratyalcin.com.tr.** Tüm hakları saklıdır.
 
-[Ekran görüntülü tanıtım](https://muratveb.github.io/MYL-AI-Compressor/) · [Mağaza paketleme](STORE.md) · [Değişiklik günlüğü](CHANGELOG.md) · [Telif](LICENSE.md) · [Üçüncü taraf lisansları](THIRD_PARTY.md)
+[Ekran görüntülü tanıtım](https://muratveb.github.io/MYL-AI-Compressor/) · [Mağaza paketleme](STORE.md) · [Değişiklik günlüğü](CHANGELOG.md) · [Gizlilik politikası](https://muratveb.github.io/MYL-AI-Compressor/privacy.html) · [Telif](LICENSE.md) · [Üçüncü taraf lisansları](THIRD_PARTY.md)
+
+---
+
+## English
+
+**MYL AI Compressor** compresses and converts PDF and image files completely offline on your computer. Your documents, temporary previews, and outputs stay on your device. The app contains no ads, analytics, account sign-in, or telemetry. Compression targets **under 1,000,000 bytes**.
+
+### Key features
+
+- Offline PDF and image compression under `1,000,000` bytes
+- Offline format conversion including HEIC/HEIF and PDF page export
+- Built-in preview with multi-page navigation
+- Drag and drop, recursive folder scanning, and remembered output folder
+- Save copies with `_myl` suffix or overwrite originals with confirmation
+- 10 color themes, light/dark modes, animated neon border, 25–100% window opacity, and 30 interface languages
+
+### Screenshots (English)
+
+| File compression (dark mode) | Format conversion & HEIC |
+| --- | --- |
+| ![MYL AI Compressor English file compression dark mode](docs/assets/en/compression-dark.webp) | ![MYL AI Compressor English format conversion and HEIC](docs/assets/en/conversion-dark.webp) |
+| **Light mode** | **Multi-page PDF preview** |
+| ![MYL AI Compressor English file compression light mode](docs/assets/en/compression-light.webp) | ![MYL AI Compressor English built-in PDF output preview](docs/assets/en/preview-dark.webp) |
+
+**Settings, 10 color themes, and 30 languages**
+
+![MYL AI Compressor English settings and themes](docs/assets/en/settings-dark.webp)
+
+### How to use
+
+1. Click **Add files** to pick one or more documents, or **Add folder** to scan subfolders recursively. You can also drag and drop files and folders directly into the window.
+2. Analysis inspects inputs sequentially with a lightweight header read. **Start compression** computes exact output sizes under 1,000,000 bytes. In **Format conversion** mode, conversion starts at **No reduction** by default, with optional **1 MB limit** or percentage controls. PDF pages are exported as individual images.
+3. Select any row and click **Open preview** to inspect the prepared output inside the app, including multi-page navigation for PDFs and multi-page TIFFs.
+4. Check the rows you want to save. **Copy to folder** saves copies with the `_myl` suffix while preserving subfolder structure and remembers your last output folder. **Overwrite source file** replaces confirmed originals in place without overwriting unchanged files.
+
+Open **Settings** to pick among 10 color themes, follow-system / light / dark mode, the animated neon border, completion chime, and 30 interface languages switched live without restarting. Adjust window opacity (25–100%) from the bottom-right slider.
+
+**HEIC and HEIF** images are decoded offline for conversion to JPG, PNG, WebP, and other supported formats. Dropping only HEIC/HEIF files automatically switches to **Format conversion** mode.
+
+### Supported formats & privacy
+
+- **PDF:** Starts with a lossless pass, then recompresses embedded scan images while preserving selectable text when needed. Optional page rasterization is skipped for documents with forms, annotations, or attachments. Digitally signed and password-protected PDFs are left untouched.
+- **Images:** JPG, JPEG, JPE, JFIF, PNG, WebP, AVIF, TIFF, BMP, and GIF (plus HEIC/HEIF input for conversion). Multi-page TIFF pages are preserved.
+- **Privacy:** All processing, temporary previews, and preferences stay strictly local on your device. See the [Privacy Policy](https://muratveb.github.io/MYL-AI-Compressor/privacy.html).
+
+### Download & build
+
+Download prebuilt packages from [GitHub Releases](https://github.com/muratveb/MYL-AI-Compressor/releases) (Windows x64 offline installer `MYL-AI-Compressor-Setup.exe`, macOS Apple silicon & Intel ZIP, Linux x64 tarball) or inspect CI artifacts in [GitHub Actions](https://github.com/muratveb/MYL-AI-Compressor/actions). Running from source requires Python 3.14:
+
+```sh
+python -m venv .venv
+# Windows PowerShell
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python run.py
+# macOS & Linux
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python run.py
+```
+
+For development and native packaging, install `requirements-build.txt`, run `python -m unittest discover -s tests -v`, and build with `python package_app.py`. See [STORE.md](STORE.md) for Mac App Store and Microsoft Store MSIX packaging details.
+
+### About
+
+**© 2026 Murat Yalçın - www.muratyalcin.com.tr.** All rights reserved.
+
+[Live Showcase](https://muratveb.github.io/MYL-AI-Compressor/) · [Store Packaging](STORE.md) · [Changelog](CHANGELOG.md) · [Privacy Policy](https://muratveb.github.io/MYL-AI-Compressor/privacy.html) · [License](LICENSE.md) · [Third-Party Licenses](THIRD_PARTY.md)

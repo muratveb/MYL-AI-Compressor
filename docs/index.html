@@ -3,26 +3,124 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="MYL AI Compressor ile PDF ve görselleri çevrimdışı analiz edin, sıkıştırın ve dönüştürün.">
-<title>MYL AI Compressor · Çevrimdışı belge araçları</title>
+<meta name="description" content="MYL AI Compressor ile PDF ve görselleri çevrimdışı analiz edin, sıkıştırın ve dönüştürün. Offline PDF and image compressor and converter for desktop.">
+<title>MYL AI Compressor · Çevrimdışı belge araçları / Offline document tools</title>
 <link rel="stylesheet" href="screen.css">
 </head>
 <body>
-<header class="top"><a class="brand" href="./"><span>MYL</span> AI Compressor</a><nav><a href="#akis">İş akışı</a><a href="#ozellikler">Özellikler</a><a href="https://github.com/muratveb/MYL-AI-Compressor">GitHub ↗</a></nav></header>
+<header class="top">
+  <a class="brand" href="./"><span>MYL</span> AI Compressor</a>
+  <nav>
+    <a class="lang-pill" href="#tr">Türkçe</a>
+    <a class="lang-pill" href="#en">English</a>
+    <a href="https://github.com/muratveb/MYL-AI-Compressor/releases">Sürümler / Releases</a>
+    <a href="https://github.com/muratveb/MYL-AI-Compressor">GitHub ↗</a>
+  </nav>
+</header>
+
 <main>
-<section class="hero">
-<div><p class="eyebrow">Windows · macOS · Linux</p><h1>Belgelerinizi<br> bilgisayarınızda işleyin.</h1><p class="lead">PDF ve görselleri sırayla analiz edin. Sıkıştırmayı veya format dönüşümünü hazır olduğunuzda başlatın.</p><div class="actions"><a class="primary" href="https://github.com/muratveb/MYL-AI-Compressor/releases/latest/download/MYL-AI-Compressor-Setup.exe">Windows kurulumunu indir ↗</a><a class="secondary" href="https://github.com/muratveb/MYL-AI-Compressor/releases">Sürümler</a></div></div>
-<figure><a href="assets/analysis.webp"><img src="assets/analysis.webp" width="1210" height="800" alt="Dosyaların analiz edildiğini ve sıkıştırmanın henüz başlamadığını gösteren ana pencere"></a></figure>
-</section>
-<section id="akis"><h2>Analiz et · İşle · Kaydet</h2><div class="grid">
-<article><h3>Sıkıştırmaya siz karar verin</h3><p>Dosyaları veya klasörleri ekleyin. Analiz kısa bir başlık okumasıyla başlar. Başlat düğmesinden sonra kesin çıktı boyutu gösterilir.</p><a href="assets/compression.webp"><img loading="lazy" src="assets/compression.webp" alt="Ölçülmüş çıktı boyutlarının göründüğü sıkıştırma tablosu"></a></article>
-<article><h3>Format değiştirin</h3><p>PDF sayfalarını ayrı görsellere dönüştürün ve HEIC fotoğraflarını çevrimdışı açın. Görselleri PDF, JPG, PNG, WebP, AVIF, TIFF, BMP veya GIF olarak kaydedin.</p><a href="assets/conversion.webp"><img loading="lazy" src="assets/conversion.webp" alt="Format seçicisi ve tamamlanmış dönüşüm sonuçları"></a></article>
-<article><h3>Önce önizleyin</h3><p>Hazırlanan çıktıyı uygulama içinde açın. Çok sayfalı PDF’lerde sayfalar arasında ilerleyin.</p><a href="assets/preview.webp"><img loading="lazy" src="assets/preview.webp" alt="Çevrimdışı çıktı önizleme penceresi"></a></article>
-<article><h3>Kaydetme yöntemini seçin</h3><p>Çıktıyı bir klasöre kaydedin veya sıkıştırmada seçili özgün dosyayı açık onayla değiştirin.</p><a href="assets/overwrite.webp"><img loading="lazy" src="assets/overwrite.webp" alt="Özgün dosyaların üzerine yazılmadan önce gösterilen onay"></a></article></div></section>
-<section id="ozellikler"><h2>Çalışma alanınızı uyarlayın</h2><div class="grid">
-<article><h3>30 dil, 10 renk teması</h3><p>İlk açılışta işletim sisteminin dili kullanılır. Açık, koyu ve sistem görünümü arasından seçim yapın. İsterseniz işlem sonu zilini kapatın.</p><a href="assets/settings.webp"><img loading="lazy" src="assets/settings.webp" alt="Dil, görünüm, renk temaları ve bildirim seçenekleri"></a></article>
-<article><h3>Görünüm ve opaklık</h3><p>Açık ve koyu modda özel pencere çerçevesi. Sağ alttaki çubukla pencere opaklığını %25–%100 arasında ayarlayın.</p><a href="assets/light.webp"><img loading="lazy" src="assets/light.webp" alt="Açık tema, opaklık çubuğu ve bağlantılı telif satırı"></a></article>
-</div></section>
+  <section id="tr" lang="tr">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Türkçe · Windows · macOS · Linux</p>
+        <h1>Belgelerinizi<br>bilgisayarınızda işleyin.</h1>
+        <p class="lead">MYL AI Compressor, PDF ve görselleri tamamen bilgisayarınızda, çevrimdışı olarak sıkıştıran ve dönüştüren bir masaüstü uygulamasıdır. Belgeleriniz, geçici önizlemeleriniz ve çıktı dosyalarınız cihazınızda kalır; reklam, analitik, hesap kaydı veya telemetri içermez.</p>
+        <ul class="features">
+          <li>PDF ve görsellerde çevrimdışı sıkıştırma (1.000.000 bayt altı hedef)</li>
+          <li>HEIC/HEIF dahil çevrimdışı format dönüştürme ve PDF sayfalarını görsele aktarma</li>
+          <li>Çok sayfalı uygulama içi önizleme, sürükle-bırak ve son çıktı klasörünü hatırlama</li>
+          <li>10 renk teması, açık/koyu görünüm, pencere opaklığı (%25–%100) ve 30 arayüz dili</li>
+        </ul>
+        <div class="actions">
+          <a class="primary" href="https://github.com/muratveb/MYL-AI-Compressor/releases/latest/download/MYL-AI-Compressor-Setup.exe">Windows kurulumunu indir ↗</a>
+          <a class="secondary" href="https://github.com/muratveb/MYL-AI-Compressor/releases">Tüm sürümler</a>
+        </div>
+      </div>
+      <figure>
+        <a href="assets/tr/compression-dark.webp"><img src="assets/tr/compression-dark.webp" width="1440" height="900" alt="Türkçe koyu temada PDF ve görsellerin sıkıştırıldığı ana pencere"></a>
+      </figure>
+    </div>
+
+    <h2>Analiz et · Dönüştür · Önizle · Uyarla</h2>
+    <div class="grid">
+      <article>
+        <h3>Çevrimdışı format dönüştürme ve HEIC</h3>
+        <p>Format dönüştürme varsayılan olarak küçültmesiz çalışır; dilerseniz 1 MB sınırı veya yüzdeyle küçültme seçebilirsiniz. HEIC/HEIF fotoğrafları ve PDF sayfaları çevrimdışı olarak JPG, PNG, WebP ve diğer formatlara dönüştürülür.</p>
+        <a href="assets/tr/conversion-dark.webp"><img loading="lazy" src="assets/tr/conversion-dark.webp" width="1440" height="900" alt="Türkçe arayüzde JPEG format dönüştürme ve HEIC desteği"></a>
+      </article>
+      <article>
+        <h3>Önce uygulama içinde önizleyin</h3>
+        <p>Hazırlanan çıktıları kaydetmeden veya üzerine yazmadan önce uygulama içinde açın. Çok sayfalı PDF ve TIFF dosyalarında sayfalar arasında geçiş yapın.</p>
+        <a href="assets/tr/preview-dark.webp"><img loading="lazy" src="assets/tr/preview-dark.webp" width="1440" height="900" alt="Türkçe çok sayfalı PDF çıktı önizleme penceresi"></a>
+      </article>
+      <article>
+        <h3>Açık ve koyu görünüm, opaklık kontrolü</h3>
+        <p>Açık ve koyu mod arasında anında geçiş yapın. Sağ alttaki kaydırıcıyla pencere opaklığını %25–%100 arasında ayarlayın.</p>
+        <a href="assets/tr/compression-light.webp"><img loading="lazy" src="assets/tr/compression-light.webp" width="1440" height="900" alt="Türkçe açık temada dosya sıkıştırma görünümü"></a>
+      </article>
+      <article>
+        <h3>30 dil ve 10 renk teması</h3>
+        <p>Uygulama ilk açılışta işletim sisteminin dilini seçer; yeniden başlatmadan 30 dil, 10 renk teması, hareketli neon çerçeve ve işlem sonu bildirim zilini yönetebilirsiniz.</p>
+        <a href="assets/tr/settings-dark.webp"><img loading="lazy" src="assets/tr/settings-dark.webp" width="1440" height="900" alt="Türkçe ayarlar penceresi: dil, görünüm ve 10 renk teması"></a>
+      </article>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <section id="en" lang="en">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">English · Windows · macOS · Linux</p>
+        <h1>Compress &amp; convert<br>offline on your device.</h1>
+        <p class="lead">MYL AI Compressor compresses and converts PDF and image files completely offline on your computer. Your documents, temporary previews, and outputs stay on your device. The app contains no ads, analytics, account sign-in, or telemetry.</p>
+        <ul class="features">
+          <li>Offline PDF and image compression targeting under 1,000,000 bytes</li>
+          <li>Offline format conversion including HEIC/HEIF and PDF page export</li>
+          <li>Built-in multi-page preview, drag and drop, and remembered output folder</li>
+          <li>10 color themes, light/dark modes, 25–100% window opacity, and 30 interface languages</li>
+        </ul>
+        <div class="actions">
+          <a class="primary" href="https://github.com/muratveb/MYL-AI-Compressor/releases/latest/download/MYL-AI-Compressor-Setup.exe">Download Windows Setup ↗</a>
+          <a class="secondary" href="https://github.com/muratveb/MYL-AI-Compressor/releases">All Releases</a>
+        </div>
+      </div>
+      <figure>
+        <a href="assets/en/compression-dark.webp"><img loading="lazy" src="assets/en/compression-dark.webp" width="1440" height="900" alt="English dark mode main window showing compressed PDF and image outputs"></a>
+      </figure>
+    </div>
+
+    <h2>Inspect · Convert · Preview · Customize</h2>
+    <div class="grid">
+      <article>
+        <h3>Offline format conversion &amp; HEIC</h3>
+        <p>Format conversion runs without resizing or reduction by default, with optional 1 MB limit or percentage reduction controls. Convert HEIC/HEIF photos and export PDF pages to JPG, PNG, WebP, and other supported formats locally.</p>
+        <a href="assets/en/conversion-dark.webp"><img loading="lazy" src="assets/en/conversion-dark.webp" width="1440" height="900" alt="English interface showing JPEG format conversion and HEIC support"></a>
+      </article>
+      <article>
+        <h3>Built-in multi-page preview</h3>
+        <p>Inspect trial outputs inside the application before saving copies with the _myl suffix or overwriting confirmed originals. Navigate page by page across multi-page PDFs and TIFFs.</p>
+        <a href="assets/en/preview-dark.webp"><img loading="lazy" src="assets/en/preview-dark.webp" width="1440" height="900" alt="English built-in multi-page PDF output preview modal"></a>
+      </article>
+      <article>
+        <h3>Light &amp; dark modes with opacity control</h3>
+        <p>Switch cleanly between light and dark themes with a custom neon window border and adjust window opacity from 25% to 100% using the bottom-right slider.</p>
+        <a href="assets/en/compression-light.webp"><img loading="lazy" src="assets/en/compression-light.webp" width="1440" height="900" alt="English light mode file compression view"></a>
+      </article>
+      <article>
+        <h3>30 languages &amp; 10 color themes</h3>
+        <p>Follows your OS language on first launch and switches live without restart. Pick from 10 color themes, system/light/dark appearance, animated neon border, and optional completion chime.</p>
+        <a href="assets/en/settings-dark.webp"><img loading="lazy" src="assets/en/settings-dark.webp" width="1440" height="900" alt="English settings dialog showing language selector, appearance, and 10 color themes"></a>
+      </article>
+    </div>
+  </section>
 </main>
-<footer>© 2026 Murat Yalçın · <a href="https://www.muratyalcin.com.tr">www.muratyalcin.com.tr</a> · <a href="privacy.html">Gizlilik</a> · <a href="https://github.com/muratveb/MYL-AI-Compressor/blob/main/CHANGELOG.md">Değişiklik günlüğü</a></footer>
-</body></html>
+
+<footer>
+  © 2026 Murat Yalçın · <a href="https://www.muratyalcin.com.tr">www.muratyalcin.com.tr</a> ·
+  <a href="privacy.html">Gizlilik / Privacy</a> ·
+  <a href="https://github.com/muratveb/MYL-AI-Compressor/blob/main/STORE.md">Mağaza / Store</a> ·
+  <a href="https://github.com/muratveb/MYL-AI-Compressor/blob/main/CHANGELOG.md">Değişiklik günlüğü / Changelog</a>
+</footer>
+</body>
+</html>
