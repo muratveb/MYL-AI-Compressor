@@ -5,7 +5,7 @@ RequestExecutionLevel user
 !include "x64.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "0.3.3"
+  !define APP_VERSION "1.0.0"
 !endif
 !ifndef APP_DIRECTORY
   !define APP_DIRECTORY "..\dist\MYL AI Compressor"

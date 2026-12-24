@@ -54,10 +54,64 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath "$decoded/00000001.png")) {
             throw 'The installed HEIC decoder could not read the fixture.'
           }
+      - name: Smoke test Microsoft Store MSIX packaging
+        shell: pwsh
+        run: |
+          $smokeRoot = Join-Path $env:RUNNER_TEMP 'myl-msix-smoke'
+          $smokeMsix = Join-Path $smokeRoot 'MYL-AI-Compressor.msix'
+          $smokeUnpack = Join-Path $smokeRoot 'unpacked'
+          Remove-Item -LiteralPath $smokeRoot -Recurse -Force -ErrorAction SilentlyContinue
+          python tools/build_msix.py --source 'dist/MYL AI Compressor' --output "$smokeMsix" --identity 'MuratYalcin.MYLAICompressor.Smoke' --publisher 'CN=00000000-0000-0000-0000-000000000000' --publisher-display-name 'Murat Yalcin' --overwrite
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $makeappx = python -c "from tools.build_msix import find_makeappx; print(find_makeappx())"
+          if ($LASTEXITCODE -ne 0 -or -not $makeappx) { throw 'Could not locate makeappx.exe.' }
+          & $makeappx unpack /o /p "$smokeMsix" /d "$smokeUnpack"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($item in @(
+            'AppxManifest.xml',
+            'MYL AI Compressor.exe',
+            '_internal/codecs/myl-heic-decoder.exe',
+            'Assets/StoreLogo.png',
+            'Assets/Square44x44Logo.png',
+            'Assets/Square150x150Logo.png'
+          )) {
+            if (!(Test-Path -LiteralPath (Join-Path $smokeUnpack $item))) {
+              throw "MSIX smoke test missing expected entry: $item"
+            }
+          }
+      - name: Build Microsoft Store MSIX package
+        if: vars.MS_STORE_IDENTITY_NAME != '' && vars.MS_STORE_PUBLISHER != '' && vars.MS_STORE_PUBLISHER_DISPLAY_NAME != ''
+        shell: pwsh
+        env:
+          MS_STORE_IDENTITY_NAME: ${{ vars.MS_STORE_IDENTITY_NAME }}
+          MS_STORE_PUBLISHER: ${{ vars.MS_STORE_PUBLISHER }}
+          MS_STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MS_STORE_PUBLISHER_DISPLAY_NAME }}
+          MS_STORE_DISPLAY_NAME: ${{ vars.MS_STORE_DISPLAY_NAME }}
+        run: |
+          $msixArgs = @(
+            'tools/build_msix.py',
+            '--source', 'dist/MYL AI Compressor',
+            '--output', 'dist/MYL-AI-Compressor.msix',
+            '--identity', $env:MS_STORE_IDENTITY_NAME,
+            '--publisher', $env:MS_STORE_PUBLISHER,
+            '--publisher-display-name', $env:MS_STORE_PUBLISHER_DISPLAY_NAME,
+            '--overwrite'
+          )
+          if ($env:MS_STORE_DISPLAY_NAME) {
+            $msixArgs += @('--display-name', $env:MS_STORE_DISPLAY_NAME)
+          }
+          python @msixArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v6
         with:
           name: windows-x64-setup
           path: dist/MYL-AI-Compressor-Setup.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: vars.MS_STORE_IDENTITY_NAME != '' && vars.MS_STORE_PUBLISHER != '' && vars.MS_STORE_PUBLISHER_DISPLAY_NAME != ''
+        with:
+          name: windows-x64-msix
+          path: dist/MYL-AI-Compressor.msix
           if-no-files-found: error
       - name: Publish the build and its change history
         id: release
