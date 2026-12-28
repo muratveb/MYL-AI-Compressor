@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
-from . import APP_NAME, COPYRIGHT, VERSION, theme
+from . import APP_NAME, COPYRIGHT, REPO, VERSION, theme
 from .analysis import inspect_file
 from .office import OFFICE
 from .edit_audio import audio_slider, GAIN, RATES
@@ -853,10 +853,16 @@ class App(QWidget):
         dialog.content.addWidget(label(COPYRIGHT, "legal"))
         dialog.content.addWidget(label("Tüm hakları saklıdır.", "small"))
         footer = QHBoxLayout()
-        website = button("Web sitesini aç", lambda: QDesktopServices.openUrl(QUrl("https://www.muratyalcin.com.tr")), "ghost")
-        website.setAutoDefault(False)
-        website.setStyleSheet(f"color:{self.colors['strong']}; padding:6px 0px")
-        footer.addWidget(website)
+        footer.setSpacing(14)
+        for caption, url in (("Web sitesini aç", "https://www.muratyalcin.com.tr"),
+                             ("GitHub", f"https://github.com/{REPO}")):
+            link = button(caption, lambda checked=False, target=url: QDesktopServices.openUrl(QUrl(target)), "ghost")
+            link.setAutoDefault(False)
+            link.setToolTip(url)
+            link.setIcon(glyph("external", self.colors["strong"]))
+            link.setIconSize(QSize(15, 15))
+            link.setStyleSheet(f"color:{self.colors['strong']}; padding:6px 3px")
+            footer.addWidget(link)
         footer.addStretch()
         close = button("Kapat", dialog.accept)
         close.setMinimumWidth(85)

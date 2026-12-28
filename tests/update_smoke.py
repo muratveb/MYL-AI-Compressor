@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QSettings
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QPushButton
 
 from myl_compressor.app import App
 from myl_compressor.update_ui import Updater
@@ -54,6 +54,17 @@ def main():
             updater.start()
             wait()
             assert not win.toast.isHidden() and updater.available == release
+        with patch("myl_compressor.app.QDesktopServices.openUrl") as opened:
+            def click_links(dialog):
+                links = [b for b in dialog.findChildren(QPushButton) if b.toolTip().startswith("https://")]
+                for link in links:
+                    link.click()
+                return 0
+
+            with patch("myl_compressor.app.Modal.exec", click_links):
+                win.show_about()
+            assert [c.args[0].toString() for c in opened.call_args_list] == [
+                "https://www.muratyalcin.com.tr", "https://github.com/muratveb/MYL-AI-Compressor"]
         win.close()
         qt.processEvents()
         print('Offline startup, manual check, install consent and notification passed')

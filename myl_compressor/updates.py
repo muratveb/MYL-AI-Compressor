@@ -12,9 +12,8 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import APP_NAME, VERSION
+from . import APP_NAME, REPO, VERSION
 
-REPO = "muratveb/MYL-AI-Compressor"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 ASSET = "MYL-AI-Compressor-macos-arm64.zip"
 BUNDLE_ID = "tr.com.muratyalcin.myl-ai-compressor"

@@ -168,6 +168,10 @@ def glyph(name, color):
         else:
             line((7.6, 10), (13, 10))
             line((7.6, 13.4), (13, 13.4))
+    elif name == "external":
+        line((8, 4), (3, 4), (3, 17), (16, 17), (16, 12))
+        line((9, 11), (17, 3))
+        line((11, 3), (17, 3), (17, 9))
     elif name == "refresh":
         p.drawArc(QRectF(3, 3, 14, 14), 30*16, 150*16)
         p.drawArc(QRectF(3, 3, 14, 14), 210*16, 150*16)
