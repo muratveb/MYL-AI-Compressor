@@ -40,13 +40,15 @@ CORE = (
     ("Aç", "Open"), ("Seç", "Select"), ("Çıktı klasörü", "Output folder"),
 )
 ENGLISH = dict(CORE) | {
+    "Görüntü ve varsa ses birlikte dönüştürülür.": "Video and audio, if present, are converted together.",
+    "Bu dosyada video bulunamadı.": "No video track was found.",
     "Oynat": "Play", "Duraklat": "Pause", "Ses": "Sound",
     "Fotoğraf": "Photos", "Video ve Ses": "Video & Audio",
     "PDF sıkıştırma": "PDF compression", "Fotoğraf araçları": "Photo tools",
     "PDF boyutunu azaltın veya sayfaları görsele dönüştürün.": "Compress a PDF or turn its pages into images.",
     "Görselleri sıkıştırın veya formatını değiştirin.": "Compress images or change their format.",
-    "Sese dönüştür": "Convert to audio", "Bit hızı": "Bit rate",
-    "Videodan ses çıkarın veya ses formatını değiştirin.": "Extract audio from videos or convert audio files.",
+    "Ses ve video dönüştür": "Convert audio and video", "Bit hızı": "Bit rate",
+    "Video ve ses formatlarını değiştirin veya videodan ses çıkarın.": "Convert video and audio files or extract a soundtrack.",
     "İlk ses kanalı kullanılır. Kaynak dosya korunur.": "Uses the first audio track. The original file is preserved.",
     "Bu dosyada ses kanalı bulunamadı.": "No audio track was found in this file.",
     "Medya dosyası okunamadı.": "Unable to read this media file.",
@@ -142,9 +144,10 @@ EXTRA = (
     "İşlem bitti · {saved} dosya kaydedildi", "Tüm çıktılar 1 MB sınırının altında.",
     "Fotoğraf", "Video ve Ses", "PDF sıkıştırma", "Fotoğraf araçları",
     "PDF boyutunu azaltın veya sayfaları görsele dönüştürün.", "Görselleri sıkıştırın veya formatını değiştirin.",
-    "Sese dönüştür", "Bit hızı", "Videodan ses çıkarın veya ses formatını değiştirin.",
+    "Ses ve video dönüştür", "Bit hızı", "Video ve ses formatlarını değiştirin veya videodan ses çıkarın.",
     "İlk ses kanalı kullanılır. Kaynak dosya korunur.", "Bu dosyada ses kanalı bulunamadı.",
     "Medya dosyası okunamadı.", "Oynat", "Duraklat", "Ses", "Çıktı formatı", "Önizleme açılamadı",
+    "Görüntü ve varsa ses birlikte dönüştürülür.", "Bu dosyada video bulunamadı.",
 )
 
 def load_catalogs():

@@ -191,6 +191,13 @@ def main():
             ui.save_button.click()
             until(lambda: not ui.exporting)
             assert (destination / "Kayıt_myl.mp3").is_file()
+            assert ui.headline.text() == "Ses ve video dönüştür"
+            ui.audio_format.setCurrentText("MKV")
+            assert not ui.bitrate.isVisible()
+            until(lambda: ui.analysed)
+            ui.start_button.click()
+            until(lambda: ui.finished)
+            assert next(iter(ui.results.values())).method == "MKV"
             reloaded = QSettings(str(folder / "preferences.ini"), QSettings.Format.IniFormat)
             restored = app.App(reloaded)
             try:

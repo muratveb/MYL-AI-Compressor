@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from . import APP_NAME, COPYRIGHT, VERSION, theme
 from .analysis import inspect_file
+from .video import VIDEO_OUTPUTS, convert_video, inspect_video
 from .audio import DEMUXERS, OUTPUTS, convert_audio, inspect_audio
 from .conversion import FORMATS, Converted, convert
 from .desktop import completion_sound, open_path, system_dark
@@ -59,7 +60,7 @@ PDF, PHOTO, MEDIA = range(3)
 TOOLS = (
     ("Sıkıştırma", "pdf", "PDF sıkıştırma", "PDF boyutunu azaltın veya sayfaları görsele dönüştürün.", "PDF"),
     ("Fotoğraf", "image", "Fotoğraf araçları", "Görselleri sıkıştırın veya formatını değiştirin.", "HEIC · JPG · PNG · WebP · AVIF · TIFF"),
-    ("Video ve Ses", "wave", "Sese dönüştür", "Videodan ses çıkarın veya ses formatını değiştirin.", "MP4 · MOV · MKV · WebM · AVI · MP3 · WAV · FLAC"),
+    ("Video ve Ses", "wave", "Ses ve video dönüştür", "Video ve ses formatlarını değiştirin veya videodan ses çıkarın.", "MP4 · MOV · MKV · WebM · AVI · MP3 · WAV · FLAC"),
 )
 
 
@@ -323,6 +324,8 @@ class App(QWidget):
         audio.addWidget(label("Çıktı formatı", "muted"))
         self.audio_format = ThemedCombo()
         self.audio_format.addItems(OUTPUTS)
+        self.audio_format.insertSeparator(self.audio_format.count())
+        self.audio_format.addItems(VIDEO_OUTPUTS)
         bind(self.audio_format, "Çıktı formatı", "setAccessibleName")
         audio.addWidget(self.audio_format)
         self.quality_label = label("Bit hızı", "muted")
@@ -333,7 +336,7 @@ class App(QWidget):
         self.bitrate.setCurrentIndex(1)
         bind(self.bitrate, "Bit hızı", "setAccessibleName")
         audio.addWidget(self.bitrate)
-        hint = label("İlk ses kanalı kullanılır. Kaynak dosya korunur.", "small")
+        self.media_hint = hint = label("İlk ses kanalı kullanılır. Kaynak dosya korunur.", "small")
         hint.setWordWrap(True)
         audio.addWidget(hint)
         self.controls.extend((self.audio_format, self.bitrate))
@@ -484,6 +487,9 @@ class App(QWidget):
         bind(self.opacity_caption, f"{value}%")
 
     def audio_changed(self):
+        video = self.audio_format.currentText() in VIDEO_OUTPUTS
+        bind(self.media_hint, "Görüntü ve varsa ses birlikte dönüştürülür." if video else
+             "İlk ses kanalı kullanılır. Kaynak dosya korunur.")
         lossy = self.audio_format.currentText() in ("MP3", "M4A")
         self.quality_label.setVisible(lossy)
         self.bitrate.setVisible(lossy)
@@ -970,14 +976,17 @@ class App(QWidget):
 
     def start_preview(self):
         self.cancel = Event()
-        self.pool.submit(self.analysis_worker, self.generation, self.cancel, list(self.entries.items()))
+        inspect = inspect_file
+        if self.tool == MEDIA:
+            inspect = inspect_video if self.audio_format.currentText() in VIDEO_OUTPUTS else inspect_audio
+        self.pool.submit(self.analysis_worker, self.generation, self.cancel, list(self.entries.items()), inspect)
 
-    def analysis_worker(self, generation, cancel, entries):
+    def analysis_worker(self, generation, cancel, entries, inspect):
         for key, entry in entries:
             if cancel.is_set():
                 return
             try:
-                stamp = (inspect_audio if entry.source.suffix.lower() in DEMUXERS else inspect_file)(entry.source)
+                stamp = inspect(entry.source)
                 self.post(generation, self.show_analysis, key, stamp, "")
             except Exception as exc:
                 self.post(generation, self.show_analysis, key, None, str(exc))
@@ -1053,7 +1062,9 @@ class App(QWidget):
                 scratch.mkdir(parents=True)
                 if fingerprint(entry.source) != stamp:
                     raise JobError("Kaynak dosya değişti. Dosyayı listeye yeniden ekleyin.")
-                if output_format in OUTPUTS:
+                if output_format in VIDEO_OUTPUTS:
+                    result = convert_video(entry.source, entry.relative, scratch, output_format, cancel.is_set)
+                elif output_format in OUTPUTS:
                     result = convert_audio(entry.source, entry.relative, scratch, output_format, kbps, cancel.is_set)
                 elif output_format:
                     result = convert(entry.source, entry.relative, scratch, output_format, cancel.is_set,
@@ -1175,7 +1186,7 @@ class App(QWidget):
 
     def can_preview_source(self, key):
         return (self.states.get(key) == "Format dönüştürme" or
-                self.details.get(key) == "Bu dosyada ses kanalı bulunamadı.")
+                self.details.get(key) in ("Bu dosyada ses kanalı bulunamadı.", "Bu dosyada video bulunamadı."))
 
     def preview(self):
         keys = self.selected_keys()
@@ -1428,5 +1439,7 @@ def main():
     app.setApplicationName(APP_NAME)
     app.setStyle("Fusion")
     window = App()
+    if "--media" in sys.argv:
+        window.switch_tool(MEDIA)
     window.show()
     return app.exec()

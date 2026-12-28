@@ -15,13 +15,19 @@ OUTPUTS = {"MP3": "libmp3lame", "M4A": "aac", "WAV": "pcm_s16le", "FLAC": "flac"
 
 
 @contextmanager
-def audio_source(source: Path):
+def media_source(source: Path):
     import av
 
     # Force known containers, refuse playlists, external references and network I/O.
     with source.open("rb") as file, av.open(
         file, format=DEMUXERS[source.suffix.lower()], options={"protocol_whitelist": "pipe"}
     ) as container:
+        yield container
+
+
+@contextmanager
+def audio_source(source: Path):
+    with media_source(source) as container:
         if not container.streams.audio:
             raise JobError("Bu dosyada ses kanalı bulunamadı.")
         yield container, container.streams.audio[0]

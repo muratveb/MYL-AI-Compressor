@@ -10,15 +10,18 @@ from myl_compressor.audio import OUTPUTS, convert_audio, inspect_audio
 from myl_compressor.engine import Cancelled, JobError
 
 
-def make_video(path, sound=True):
+def make_video(path, sound=True, portrait=False):
     with av.open(str(path), "w") as movie:
         video = movie.add_stream("mpeg4", rate=10)
         video.cctx.width = video.cctx.height = 64
+        if portrait:
+            video.cctx.width = 96
+            video.set_display_rotation(90)
         audio = movie.add_stream("aac", rate=44100) if sound else None
         if audio:
             audio.cctx.layout = "mono"
         for i in range(10):
-            frame = av.VideoFrame(64, 64, "yuv420p")
+            frame = av.VideoFrame(video.cctx.width, 64, "yuv420p")
             for plane in frame.planes:
                 plane.update(bytes([128]) * plane.buffer_size)
             movie.mux(video.encode(frame))

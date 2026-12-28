@@ -12,9 +12,9 @@
 
 - **Sıkıştırma** — PDF boyutunu küçültün veya sayfaları görsele dönüştürün.
 - **Fotoğraf** — Görselleri sıkıştırın veya biçimlerini değiştirin. Format dönüşümünde boyut sınırı varsayılan olarak kapalıdır.
-- **Video ve Ses** — MP4, MOV, MKV, WebM, M4V, 3GP, AVI veya ses dosyaları (MP3, M4A, AAC, WAV, FLAC, OGG, Opus) ekleyin. İlk ses izini MP3, M4A (AAC), WAV veya FLAC olarak kaydedin. MP3 ve M4A için 128–320 kbps seçilebilir. Çok kanallı ses stereoya çevrilir. Destek, dosyanın içindeki kodeğe bağlıdır.
+- **Video ve Ses** — MP4, MOV, MKV, WebM, M4V, 3GP, AVI veya ses dosyaları (MP3, M4A, AAC, WAV, FLAC, OGG, Opus) ekleyin. İlk video izini varsa ilk ses iziyle birlikte MP4, MOV, MKV veya WebM olarak dönüştürün. Altyazılar ve ek izler aktarılmaz. İlk ses izini MP3, M4A (AAC), WAV veya FLAC olarak kaydedin. MP3 ve M4A için 128–320 kbps seçilebilir. Çok kanallı ses stereoya çevrilir. Destek, dosyanın içindeki kodeğe bağlıdır.
 
-Dosyaya çift tıklayarak önizleyin. Dönüşümden sonra oynatıcının üst kısmından özgün video ve hazırlanan ses arasında geçiş yapın. **Çıktıları kaydet** ile ayrı bir kopya oluşturun. Kaynak değişmez. Sekmeler arası geçişte dosya listeleri ve sonuçlar oturum boyunca korunur. Çevrimdışı çalışır, ayrı bir FFmpeg kurulumu gerektirmez.
+Dosyaya çift tıklayarak önizleyin. Dönüşümden sonra oynatıcının üst kısmından özgün dosya ve hazırlanan çıktı arasında geçiş yapın. **Çıktıları kaydet** ile ayrı bir kopya oluşturun. Kaynak değişmez. Sekmeler arası geçişte dosya listeleri ve sonuçlar oturum boyunca korunur. Çevrimdışı çalışır, ayrı bir FFmpeg kurulumu gerektirmez.
 
 ### Öne çıkan özellikler
 
@@ -90,9 +90,9 @@ Geliştirme ve yerel paketleme için aynı ortamda `requirements-build.txt` bağ
 
 - **Compression** — Reduce PDF size or export pages as images.
 - **Photos** — Compress or convert images. Conversion defaults to no size target.
-- **Video & Audio** — Add MP4, MOV, MKV, WebM, M4V, 3GP, AVI or audio files (MP3, M4A, AAC, WAV, FLAC, OGG, Opus). Export the first audio track as MP3, M4A (AAC), WAV or FLAC. MP3 and AAC support 128–320 kbps. Multichannel audio is mixed down to stereo. Input support depends on the codec.
+- **Video & Audio** — Add MP4, MOV, MKV, WebM, M4V, 3GP, AVI or audio files (MP3, M4A, AAC, WAV, FLAC, OGG, Opus). Convert the first video track and optional first audio track to MP4, MOV, MKV or WebM. Subtitles and additional tracks are not copied. Export the first audio track as MP3, M4A (AAC), WAV or FLAC. MP3 and AAC support 128–320 kbps. Multichannel audio is mixed down to stereo. Input support depends on the codec.
 
-Double-click a file to preview it. After conversion, switch between the video and audio output in the player. Choose **Save outputs** to create a separate copy. Each tab keeps its queue and results for the session. Works offline without a separate FFmpeg installation.
+Double-click a file to preview it. After conversion, switch between the original file and converted output in the player. Choose **Save outputs** to create a separate copy. Each tab keeps its queue and results for the session. Works offline without a separate FFmpeg installation.
 
 ### Key features
 

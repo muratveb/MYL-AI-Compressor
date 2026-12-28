@@ -4,6 +4,8 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+- **2026-12-28T20:46:37+03:00** — Ses ve video dönüştürme ekranına MP4, MOV, MKV ve WebM video çıktıları eklendi. Sessiz videolar ve telefonla dik çekilen videolar desteklenir. Başlık ve açıklamalar 30 dilde güncellendi.
+
 - **2026-12-28T20:35:00+03:00** — Sıkıştırma, Fotoğraf ve Video ve Ses için ayrı dosya listeleri ve üst sekmeler eklendi. Küçük pencerelerde işlem seçenekleri kaydırılabilir.
 - **2026-12-28T20:36:00+03:00** — Video ve ses dosyalarından çevrimdışı MP3, M4A, WAV ve FLAC üretimi, bit hızı seçimi ve işlem iptali eklendi.
 - **2026-12-28T20:41:00+03:00** — Uygulama içi video ve ses oynatıcı, dönüşüm öncesi belge ve fotoğraf önizlemesi, temaya uyumlu üst görseller ve 30 dil için medya metinleri eklendi.
