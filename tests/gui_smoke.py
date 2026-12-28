@@ -61,17 +61,17 @@ def main():
                     ui.set_theme(item.key)
                     assert ui.colors["strong"] == getattr(item, mode)
             assert preferences.value("appearance/mode") == "dark"
-            assert ui.tool == app.PDF
+            assert ui.tool == app.COMPRESS
             pdf = folder / "Test.pdf"
             Image.new("RGB", (120, 80), "#abc").save(pdf)
             ui.add_paths([pdf, small_path])
             until(lambda: ui.analysed)
-            assert len(ui.valid) == 1
+            assert len(ui.valid) == 2
             ui.table.selectRow(0)
             assert ui.preview_button.isEnabled()
             QTimer.singleShot(100, lambda: QApplication.activeModalWidget().accept())
             ui.preview_button.click()
-            ui.tabs.button(app.PHOTO).click()
+            ui.clear()
             assert not ui.entries
             ui.add_paths([source])
             until(lambda: ui.analysed)
@@ -154,12 +154,12 @@ def main():
             assert key in ui.done_overwriting
             assert not ui.start_button.isEnabled()
             ui.set_sound(False)
-            ui.clear()
+            ui.tabs.button(app.DOCUMENTS).click()
             heic = folder / "Fotoğraf.HEIC"
             from_pillow(Image.new("RGB", (64, 48), "#1088ba")).save(heic)
             ui.add_paths([heic])
             until(lambda: ui.analysed)
-            assert ui.operation.currentData()
+            assert ui.format_box.isVisible()
             assert ui.percent.text() == "Küçültme yok" and ui.slider.isEnabled()
             ui.limit_button.click()
             assert ui.percent.text() == "1 MB sınırı"
@@ -193,9 +193,9 @@ def main():
             ui.start_button.click()
             until(lambda: ui.finished and not ui.exporting)
             assert next(iter(ui.results.values())).method == "MP3"
-            ui.tabs.button(app.PDF).click()
-            assert len(ui.valid) == 1 and ui.raster_box.isVisible()
-            ui.tabs.button(app.PHOTO).click()
+            ui.tabs.button(app.COMPRESS).click()
+            assert len(ui.valid) == 2 and not ui.format_box.isVisible()
+            ui.tabs.button(app.DOCUMENTS).click()
             assert next(iter(ui.results.values())) == result and ui.slider.value() == -1
             ui.tabs.button(app.MEDIA).click()
             assert ui.open_button.isEnabled()
@@ -222,6 +222,28 @@ def main():
             ui.start_button.click()
             until(lambda: not ui.exporting)
             assert (destination / "Kayıt_myl_2.mkv").is_file()
+            ui.tabs.button(app.DOCUMENTS).click()
+            ui.clear()
+            ui.add_paths([pdf])
+            for kind in ("Word (.docx)", "Excel (.xlsx)"):
+                ui.format_box.setCurrentText(kind)
+                until(lambda: ui.analysed)
+                ui.start_button.click()
+                until(lambda: ui.finished and not ui.exporting)
+                assert not ui.slider.isEnabled()
+                assert (destination / ("Test_converted_myl" + app.OFFICE[kind])).exists(), ui.details
+                ui.table.selectRow(0)
+                QTimer.singleShot(100, lambda: QApplication.activeModalWidget().accept())
+                ui.preview_button.click()
+            ui.tabs.button(app.COMPRESS).click()
+            ui.clear()
+            ui.slider.setValue(0)
+            ui.add_paths([clip])
+            until(lambda: ui.analysed)
+            assert not ui.replace_mode.isVisible() and ui.percent.text() == "Otomatik"
+            ui.start_button.click()
+            until(lambda: ui.finished and not ui.exporting)
+            assert (destination / "Kayıt_myl.mp4").stat().st_size < clip.stat().st_size
             reloaded = QSettings(str(folder / "preferences.ini"), QSettings.Format.IniFormat)
             restored = app.App(reloaded)
             try:

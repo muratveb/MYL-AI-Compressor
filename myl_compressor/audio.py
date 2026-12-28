@@ -42,7 +42,7 @@ def inspect_audio(source):
         raise JobError("Medya dosyası okunamadı.") from error
 
 
-def convert_audio(source, relative, scratch, kind, kbps, cancelled):
+def convert_audio(source, relative, scratch, kind, kbps, cancelled, *, ratio=None):
     import av
 
     stamp = fingerprint(source)
@@ -54,10 +54,15 @@ def convert_audio(source, relative, scratch, kind, kbps, cancelled):
                 raise JobError("Medya dosyası okunamadı.")
             if kind in ("MP3", "M4A") and rate not in (32000, 44100, 48000):
                 rate = 48000
+            codecs = OUTPUTS | {"OGG": "libopus", "OPUS": "libopus", "AAC": "aac"}
+            if kind in ("OGG", "OPUS"):
+                rate = 48000
+            if ratio is not None and kind in ("WAV", "FLAC"):
+                rate = min(rate, max(8000, int(rate * ratio * .96)))
             with av.open(str(output), "w") as dest:
-                stream = dest.add_stream(OUTPUTS[kind], rate=rate)
+                stream = dest.add_stream(codecs[kind], rate=rate)
                 stream.cctx.layout = "mono" if track.codec_context.channels == 1 else "stereo"
-                if kind in ("MP3", "M4A"):
+                if kind not in ("WAV", "FLAC"):
                     stream.cctx.bit_rate = kbps * 1000
                 samples = 0
                 for frame in container.decode(track):

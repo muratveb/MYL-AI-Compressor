@@ -6,12 +6,12 @@
 
 ## Türkçe
 
-**MYL AI Compressor**, PDF ve görselleri tamamen bilgisayarınızda, çevrimdışı olarak sıkıştıran ve dönüştüren bir masaüstü uygulamasıdır. Belgeleriniz, geçici önizlemeleriniz ve çıktı dosyalarınız cihazınızda kalır; reklam, analitik, hesap kaydı veya telemetri içermez. Sıkıştırma çıktıları **1.000.000 bayttan küçüktür**.
+**MYL AI Compressor**, PDF, görsel, ses ve video dosyalarını tamamen bilgisayarınızda, çevrimdışı olarak sıkıştıran ve dönüştüren bir masaüstü uygulamasıdır. Belgeleriniz, geçici önizlemeleriniz ve çıktı dosyalarınız cihazınızda kalır; reklam, analitik, hesap kaydı veya telemetri içermez. PDF ve görsel sıkıştırma çıktıları **1.000.000 bayttan küçüktür**.
 
 ### Üç çalışma sekmesi
 
-- **Sıkıştırma** — PDF boyutunu küçültün veya sayfaları görsele dönüştürün.
-- **Fotoğraf** — Görselleri sıkıştırın veya biçimlerini değiştirin. Format dönüşümünde boyut sınırı varsayılan olarak kapalıdır.
+- **Sıkıştırma** — PDF, görsel, ses ve video ekleyin. Otomatik medya hedefi %30 küçültmedir. Yüzdeyi çubuktan değiştirebilirsiniz. Ses örnekleme hızı, görüntü çözünürlüğü veya kalite düşebilir. İlk video ve ses izi korunur. Medya ayrı dosyaya kaydedilir. Daha küçük çıktı üretilemezse kaynak korunur.
+- **Format dönüştürme** — Fotoğraf ve belgeleri dönüştürün. PDF metnini Word (.docx) veya sayfa başına bir çalışma sayfasıyla Excel (.xlsx) olarak aktarın. Metinsiz sayfalar görsel olarak eklenir. OCR uygulanmaz. Karmaşık yerleşim ve sütunlar değişebilir. Format dönüşümünde boyut sınırı varsayılan olarak kapalıdır.
 - **Video ve Ses** — MP4, MOV, MKV, WebM, M4V, 3GP, AVI veya ses dosyaları (MP3, M4A, AAC, WAV, FLAC, OGG, Opus) ekleyin. İlk video izini varsa ilk ses iziyle birlikte MP4, MOV, MKV veya WebM olarak dönüştürün. Altyazılar ve ek izler aktarılmaz. İlk ses izini MP3, M4A (AAC), WAV veya FLAC olarak kaydedin. MP3 ve M4A için 128–320 kbps seçilebilir. Çok kanallı ses stereoya çevrilir. Destek, dosyanın içindeki kodeğe bağlıdır.
 
 Dosyaya çift tıklayarak önizleyin. Dönüşümden sonra oynatıcının üst kısmından özgün dosya ve hazırlanan çıktı arasında geçiş yapın. Klasöre kopyalama modunda çıktılar seçili klasöre otomatik kaydedilir. Kayıtlı bir klasör yoksa işlem başlamadan önce bir klasör seçin. **Çıktı klasörünü aç** ile dosyalarınıza ulaşın. Özgün dosyanın üzerine yazmak ayrıca onay gerektirir. Sekmeler arası geçişte dosya listeleri ve sonuçlar oturum boyunca korunur. Çevrimdışı çalışır, ayrı bir FFmpeg kurulumu gerektirmez.
@@ -40,7 +40,7 @@ Dosyaya çift tıklayarak önizleyin. Dönüşümden sonra oynatıcının üst k
 ### Kullanım
 
 1. **Dosya ekle** ile bir veya birden çok dosya seçin. **Klasör ekle** ile alt klasörler de taranır. Dosya ve klasörleri uygulamaya sürükleyip bırakabilirsiniz.
-2. Analiz girişleri sırayla kontrol eder. Tablodaki `≤` değerleri hedef boyuttur. **Sıkıştırmaya başla** düğmesinden sonra ölçülmüş çıktı boyutu görünür. **Format dönüştürme** modunda çıktı türünü seçip **Dönüştür** düğmesine basın. Dönüştürme **Küçültme yok** ayarıyla başlar. İsteğe bağlı olarak küçültme çubuğundan **1 MB sınırı** veya bir yüzde seçin. Yüzde, dönüştürülen dosyanın boyutuna uygulanır. PDF sayfaları ayrı görseller olarak kaydedilir.
+2. Analiz girişleri sırayla kontrol eder. Tablodaki `≈` değerleri hedef boyuttur. **Sıkıştırmaya başla** düğmesinden sonra ölçülmüş çıktı boyutu görünür. **Format dönüştürme** modunda çıktı türünü seçip **Dönüştür** düğmesine basın. Dönüştürme **Küçültme yok** ayarıyla başlar. İsteğe bağlı olarak küçültme çubuğundan **1 MB sınırı** veya bir yüzde seçin. Yüzde, dönüştürülen dosyanın boyutuna uygulanır. PDF sayfaları ayrı görseller olarak kaydedilir.
 3. Bir satırı seçip **Önizlemeyi aç** ile deneme çıktısını uygulama içinde inceleyin. Çok sayfalı çıktılarda sayfalar arasında geçebilirsiniz. Özellikle **İleri PDF** satırlarında küçük yazıları ve barkodları kontrol edin.
 4. Kaydedilecek dosyaları tablonun solundaki kutularda işaretleyin. **Klasöre kopyala** seçeneğiyle çıktılara `_myl` eklenir ve alt klasör yapısı korunur. Uygulama son çıktı klasörünü hatırlar. Klasör kullanılamıyorsa kaydetmeden önce yeni bir klasör seçin. **İlgili dosyanın üzerine yaz** seçeneğiyle onaydan sonra işaretli dosyalar özgün konumlarında değiştirilir. Aynı içerikte kalan kaynakların üzerine yazılmaz. Kaydedilen dosyanın bayt sayısı ölçülen denemeyle aynıdır.
 
@@ -84,12 +84,12 @@ Geliştirme ve yerel paketleme için aynı ortamda `requirements-build.txt` bağ
 
 ## English
 
-**MYL AI Compressor** compresses and converts PDF and image files completely offline on your computer. Your documents, temporary previews, and outputs stay on your device. The app contains no ads, analytics, account sign-in, or telemetry. Compression targets **under 1,000,000 bytes**.
+**MYL AI Compressor** compresses and converts PDF, image, audio and video files completely offline on your computer. Your documents, temporary previews, and outputs stay on your device. The app contains no ads, analytics, account sign-in, or telemetry. PDF and image compression targets **under 1,000,000 bytes**.
 
 ### Three workspaces
 
-- **Compression** — Reduce PDF size or export pages as images.
-- **Photos** — Compress or convert images. Conversion defaults to no size target.
+- **Compression** — Reduce PDFs, images, audio and video. Automatic media compression targets a 30% reduction. Media is saved as a smaller copy and may lose resolution or sample rate. Only the first video and audio tracks are included.
+- **Format conversion** — Convert images and documents. Export PDF text to Word (.docx) or Excel (.xlsx), one sheet per page. Scans without text are embedded as pictures without OCR. Complex layouts and columns may change. Conversion defaults to no size target.
 - **Video & Audio** — Add MP4, MOV, MKV, WebM, M4V, 3GP, AVI or audio files (MP3, M4A, AAC, WAV, FLAC, OGG, Opus). Convert the first video track and optional first audio track to MP4, MOV, MKV or WebM. Subtitles and additional tracks are not copied. Export the first audio track as MP3, M4A (AAC), WAV or FLAC. MP3 and AAC support 128–320 kbps. Multichannel audio is mixed down to stereo. Input support depends on the codec.
 
 Double-click a file to preview it. After conversion, switch between the original file and converted output in the player. Copy mode saves automatically to the selected folder. If there is no saved folder, choose one before processing. Use **Open output folder** to see the files. Overwriting originals still requires confirmation. Each tab keeps its queue and results for the session. Works offline without a separate FFmpeg installation.
@@ -118,7 +118,7 @@ Double-click a file to preview it. After conversion, switch between the original
 ### How to use
 
 1. Click **Add files** to pick one or more documents, or **Add folder** to scan subfolders recursively. You can also drag and drop files and folders directly into the window.
-2. Analysis inspects inputs sequentially with a lightweight header read. **Start compression** computes exact output sizes under 1,000,000 bytes. In **Format conversion** mode, conversion starts at **No reduction** by default, with optional **1 MB limit** or percentage controls. PDF pages are exported as individual images.
+2. Analysis inspects inputs sequentially with a lightweight header read. **Start compression** computes exact output sizes. In **Format conversion** mode, conversion starts at **No reduction** by default, with optional **1 MB limit** or percentage controls. PDF pages are exported as individual images.
 3. Select any row and click **Open preview** to inspect the prepared output inside the app, including multi-page navigation for PDFs and multi-page TIFFs.
 4. Check the rows you want to save. **Copy to folder** saves copies with the `_myl` suffix while preserving subfolder structure and remembers your last output folder. **Overwrite source file** replaces confirmed originals in place without overwriting unchanged files.
 

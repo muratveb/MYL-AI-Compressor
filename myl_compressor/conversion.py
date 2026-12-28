@@ -14,10 +14,11 @@ from PIL import Image, ImageOps
 
 from .engine import LIMIT, Cancelled, JobError, Result, export, fingerprint, prepare
 from .images import HEIF_EXTENSIONS
+from .office import OFFICE, export_office
 
 FORMATS = {
     "JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "AVIF": ".avif",
-    "TIFF": ".tiff", "BMP": ".bmp", "GIF": ".gif", "PDF": ".pdf",
+    "TIFF": ".tiff", "BMP": ".bmp", "GIF": ".gif", "PDF": ".pdf", **OFFICE,
 }
 
 
@@ -156,7 +157,12 @@ def convert(source, relative, scratch, format_name, cancelled, *, reduction=None
     else:
         frames = read_images(source, check)
     with closing(frames):
-        if format_name == "PDF":
+        if format_name in OFFICE:
+            path = scratch / ("converted" + suffix)
+            export_office(source, frames, path, check)
+            generated.append(path)
+            reduction = None
+        elif format_name == "PDF":
             with pikepdf.Pdf.new() as combined:
                 for frame in frames:
                     check()

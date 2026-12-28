@@ -46,18 +46,25 @@ def rotation_filter(frame, angle):
     return graph
 
 
-def transcode(container, dest, kind, cancelled, angle):
+def transcode(container, dest, kind, cancelled, angle, budget):
     import av
 
     video = video_track(container)
     audio = next(iter(container.streams.audio), None)
-    codec, sound_codec = VIDEO_OUTPUTS[kind]
+    codec, sound_codec = (VIDEO_OUTPUTS | {"AVI": ("libx264", "libmp3lame"),
+                                           "M4V": ("libx264", "aac"), "3GP": ("libx264", "aac")})[kind]
     rate = video.average_rate or video.guessed_rate or Fraction(30)
     out = dest.add_stream(codec, rate=rate)
     ctx = out.cctx
     width, height = video.codec_context.width, video.codec_context.height
     if angle in (90, 270):
         width, height = height, width
+    sound_rate = 160000
+    if budget is not None:
+        sound_rate = max(24000, min(128000, budget // 5))
+        video_rate = max(48000, budget - (sound_rate if audio else 0))
+        scale = min(1, (video_rate / (width * height * float(rate) * .08)) ** .5)
+        width, height = max(2, round(width * scale)), max(2, round(height * scale))
     ctx.width = (width + 1) // 2 * 2
     ctx.height = (height + 1) // 2 * 2
     rotation = None
@@ -70,12 +77,15 @@ def transcode(container, dest, kind, cancelled, angle):
     else:
         ctx.bit_rate = 0
         ctx.options = {"crf": "31", "deadline": "realtime", "cpu-used": "5"}
+    if budget is not None:
+        ctx.bit_rate = video_rate
+        ctx.options = {k: v for k, v in ctx.options.items() if k != "crf"}
     streams = [video]
     if audio is not None:
         streams.append(audio)
         sound = dest.add_stream(sound_codec, rate=48000)
         sound.cctx.layout = "mono" if audio.codec_context.channels == 1 else "stereo"
-        sound.cctx.bit_rate = 160000
+        sound.cctx.bit_rate = sound_rate
 
     # Use the same time origin for both streams, including clips with delayed audio.
     start = Fraction(container.start_time or 0, av.time_base)
@@ -109,7 +119,7 @@ def transcode(container, dest, kind, cancelled, angle):
         dest.mux(sound.encode(None))
 
 
-def convert_video(source, relative, scratch, kind, cancelled):
+def convert_video(source, relative, scratch, kind, cancelled, *, budget=None):
     import av
 
     stamp = fingerprint(source)
@@ -123,8 +133,8 @@ def convert_video(source, relative, scratch, kind, cancelled):
                 raise JobError("Bu dosyada video bulunamadı.")
             angle = first.rotation % 360
             del first
-        with media_source(source) as container, av.open(str(output), "w") as dest:
-            transcode(container, dest, kind, cancelled, angle)
+        with media_source(source) as container, av.open(str(output), "w", format="mp4" if kind == "M4V" else None) as dest:
+            transcode(container, dest, kind, cancelled, angle, budget)
         if cancelled():
             raise Cancelled()
         if fingerprint(source) != stamp:

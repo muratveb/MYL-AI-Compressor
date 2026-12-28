@@ -4,6 +4,9 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+- **2026-12-28T21:03:25+03:00** — İlk sekmede PDF, görsel, ses ve video sıkıştırma birleştirildi. Ses ve video özgün dosyaları korunur. Otomatik medya hedefi %30 küçültmedir.
+- **2026-12-28T21:03:26+03:00** — Fotoğraf ve belge dönüşümü ayrı sekmeye taşındı. Word ve Excel çıktıları, tarama görselleri, uygulama içi içerik önizlemesi ve 30 dil için yeni metinler eklendi.
+
 - **2026-12-28T20:52:43+03:00** — Dönüştür düğmesi seçili klasöre tek adımda kaydeder. Kayıtlı klasör yoksa önce klasör seçilir. Ayrı kaydetme düğmesi kaldırıldı ve yerine Çıktı klasörünü aç düğmesi yerleştirildi.
 
 - **2026-12-28T20:50:29+03:00** — Klasöre kopyalama modunda hazırlanan dosyalar seçili çıktı klasörüne otomatik kaydedilir. Başarı bildirimi kayıt sonrası bilgi düğmesinin altında gösterilir. Yazılamayan çıktılar tekrar denenebilir.

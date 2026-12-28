@@ -40,6 +40,8 @@ CORE = (
     ("Aç", "Open"), ("Seç", "Select"), ("Çıktı klasörü", "Output folder"),
 )
 ENGLISH = dict(CORE) | {
+    "Fotoğraf ve belge": "Photos and documents",
+    "Dosya daha fazla küçültülemedi.": "The file could not be reduced further.",
     "Görüntü ve varsa ses birlikte dönüştürülür.": "Video and audio, if present, are converted together.",
     "Bu dosyada video bulunamadı.": "No video track was found.",
     "Oynat": "Play", "Duraklat": "Pause", "Ses": "Sound",
@@ -148,6 +150,7 @@ EXTRA = (
     "İlk ses kanalı kullanılır. Kaynak dosya korunur.", "Bu dosyada ses kanalı bulunamadı.",
     "Medya dosyası okunamadı.", "Oynat", "Duraklat", "Ses", "Çıktı formatı", "Önizleme açılamadı",
     "Görüntü ve varsa ses birlikte dönüştürülür.", "Bu dosyada video bulunamadı.",
+    "Fotoğraf ve belge", "Dosya daha fazla küçültülemedi.",
 )
 
 def load_catalogs():
