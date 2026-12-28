@@ -1,12 +1,14 @@
 """Delay the network check until the window has been shown."""
 from threading import Thread
 
-from PySide6.QtCore import QObject, QTimer, Signal, Qt, QUrl
+from PySide6.QtCore import QObject, QSize, QTimer, Signal, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 
-from . import updates
+from . import APP_NAME, updates
 from .i18n import bind
-from .widgets import button, label
+from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QVBoxLayout
+
+from .widgets import box, button, glyph, label
 
 
 def configure(window):
@@ -35,13 +37,47 @@ class Updater(QObject):
 
     def attach(self, dialog):
         self.panel = dialog
-        dialog.setMinimumWidth(420)
-        self.notice = label("", "muted")
+        dialog.setMinimumWidth(486)
+        c = self.window.colors
+        card, layout = box("updates", padding=15, spacing=12)
+        self.card_layout = layout
+        card.setStyleSheet(f"""
+            QFrame[role="updates"] {{background:{c['raised']}; border-radius:15px; border:1px solid {c['line']};}}
+            QPushButton {{border-radius:12px; padding:8px 14px; font-weight:700;}}
+            QPushButton#checkUpdates {{color:{c['strong']}; background:{c['selected']}; border:1px solid {c['selected']};}}
+            QPushButton#checkUpdates:hover, QPushButton#checkUpdates:focus {{border-color:{c['strong']};}}
+            QPushButton#checkUpdates:pressed {{background:{c['panel']};}}
+            QPushButton#checkUpdates:disabled {{background:{c['panel']}; color:{c['muted']};}}
+        """)
+        status = QHBoxLayout()
+        status.setSpacing(10)
+        self.badge = label("")
+        self.badge.setFixedSize(32, 32)
+        self.badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        status.addWidget(self.badge)
+        details = QVBoxLayout()
+        details.setSpacing(2)
+        self.notice = label("", "brand")
         self.notice.setWordWrap(True)
-        self.action = button("", self.clicked)
+        details.addWidget(self.notice)
+        self.source = label("GitHub Releases", "legal")
+        details.addWidget(self.source)
+        status.addLayout(details, 1)
+        layout.addLayout(status)
+        self.action = button("Güncelleme denetle", self.check)
         self.action.setObjectName("checkUpdates")
-        dialog.content.addWidget(self.notice)
-        dialog.content.addWidget(self.action)
+        self.action.setIcon(glyph("refresh", c["strong"]))
+        self.install_button = button("Programı güncelle", self.apply, "primary")
+        self.install_button.setObjectName("installUpdate")
+        actions = QHBoxLayout()
+        actions.setSpacing(10)
+        actions.addStretch()
+        for item in (self.action, self.install_button):
+            item.setAutoDefault(False)
+            item.setIconSize(QSize(18, 18))
+            actions.addWidget(item)
+        layout.addLayout(actions)
+        dialog.content.addWidget(card)
         dialog.finished.connect(self.detach)
         self.refresh()
 
@@ -51,21 +87,34 @@ class Updater(QObject):
     def refresh(self):
         if not self.panel:
             return
-        bind(self.notice, self.status)
-        self.notice.setVisible(bool(self.status))
-        caption = "Güncellemeleri denetle"
-        if self.installed:
-            caption = "Klasörü aç"
-        elif self.available:
-            caption = "İndir ve kur"
-        bind(self.action, caption)
+        c = self.window.colors
+        success = self.installed or self.status == "Uygulama güncel"
+        failed = self.status == "Güncelleme başarısız"
+        symbol = "refresh" if self.busy else "check" if success else "info"
+        color = c["danger"] if failed else c["success"] if success else c["strong"]
+        self.badge.setStyleSheet(f"background:{c['panel']}; border-radius:16px")
+        self.badge.setPixmap(glyph(symbol, color).pixmap(QSize(20, 20), self.panel.devicePixelRatioF()))
+        bind(self.notice, self.status or APP_NAME)
+        self.source.setText("GitHub Releases" + ("  ·  " + self.available.tag if self.available else ""))
         self.action.setEnabled(not self.busy)
+        self.action.setVisible(not self.installed)
+        bind(self.install_button, "Klasörü aç" if self.installed else "Programı güncelle")
+        self.install_button.setIcon(glyph("folder" if self.installed else "download", c["ink"]))
+        self.install_button.setVisible(bool(self.installed or self.available))
+        self.install_button.setEnabled(not self.busy)
+        inline = not self.available and not self.installed
+        self.card_layout.setDirection(QBoxLayout.Direction.LeftToRight if inline else QBoxLayout.Direction.TopToBottom)
+        self.card_layout.setStretch(0, 1 if inline else 0)
         self.panel.adjustSize()
 
-    def clicked(self):
+    def check(self):
+        if not self.busy:
+            self.start()
+
+    def apply(self):
         if self.installed:
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.installed.parent)))
-        elif not self.busy:
+        elif self.available and not self.busy:
             self.start(self.available)
 
     def start(self, release=None):
@@ -98,9 +147,9 @@ class Updater(QObject):
             self.status = "Güncelleme kuruldu. Uygulamayı yeniden açın."
         elif result:
             self.available = result
-            self.status = ("Yeni sürüm var", result.tag)
+            self.status = "Yeni sürüm var"
         else:
             self.status = "Uygulama güncel"
         self.refresh()
         if not self.panel and (installing or self.available):
-            self.window.show_toast(self.status, ("Hakkında", "·", "İndir ve kur") if self.available else "GitHub")
+            self.window.show_toast(self.status, (self.available.tag, "·", "Hakkında", "·", "Programı güncelle") if self.available else "GitHub")

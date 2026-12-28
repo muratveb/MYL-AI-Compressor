@@ -38,10 +38,12 @@ def main():
             d = win.dialog('Hakkında')
             updater.attach(d)
             d.show()
+            assert updater.install_button.isHidden()
             updater.action.click()
             wait()
             assert updater.available == release and not install.called
-            updater.action.click()
+            assert updater.action.isVisible() and updater.install_button.isVisible()
+            updater.install_button.click()
             d.reject()
             wait()
             install.assert_called_once_with(root, release)

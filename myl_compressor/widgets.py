@@ -168,6 +168,11 @@ def glyph(name, color):
         else:
             line((7.6, 10), (13, 10))
             line((7.6, 13.4), (13, 13.4))
+    elif name == "refresh":
+        p.drawArc(QRectF(3, 3, 14, 14), 30*16, 150*16)
+        p.drawArc(QRectF(3, 3, 14, 14), 210*16, 150*16)
+        line((12, 6.5), (16.5, 6.5), (16.5, 2))
+        line((8, 13.5), (3.5, 13.5), (3.5, 18))
     elif name == "download":
         line((10, 3), (10, 12), (6.5, 8.5))
         line((10, 12), (13.5, 8.5))

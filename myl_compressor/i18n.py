@@ -41,8 +41,8 @@ CORE = (
 )
 ENGLISH = dict(CORE) | {
     "Zaman çizelgesi": "Timeline",
-    "Güncellemeleri denetle": "Check for updates",
-    "İndir ve kur": "Download and install",
+    "Güncelleme denetle": "Check for updates",
+    "Programı güncelle": "Update app",
     "Yeni sürüm var": "New version available",
     "Uygulama güncel": "Up to date",
     "Güncelleme başarısız": "Update failed",
@@ -178,8 +178,8 @@ EXTRA = (
     "Buradan böl", "Parçayı sil", "Geri al",
     "Ses kalitesi", "Ses yükseltme", "Taşımak için parçaya çift tıklayıp sürükleyin.",
     "Zaman çizelgesi",
-    "Güncellemeleri denetle",
-    "İndir ve kur",
+    "Güncelleme denetle",
+    "Programı güncelle",
     "Yeni sürüm var",
     "Uygulama güncel",
     "Güncelleme başarısız",

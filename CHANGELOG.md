@@ -4,6 +4,8 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+- **2026-12-28T22:29:10+03:00** — Hakkında ekranında güncelleme denetimi ile kurulumu ayrı, simgeli düğmelere taşıdık. Programı güncelle yalnızca yeni sürüm bulunduğunda görünür.
+
 - **2026-12-28T22:25:24+03:00** — Apple Silicon için bağımsız test sürümü, açılıştan sonra GitHub Releases güncellemelerini arka planda denetler. Hakkında ekranından kullanıcı onayıyla indirme ve kurulum eklenmiştir. App Store sürümü kapsam dışıdır.
 - **2026-12-28T22:25:04+03:00** — Klip düzenleyici önizlemesi ve zaman çizelgesi pencereye uyum sağlar. %0–100 yakınlaştırma, yatay kaydırma ve milisaniyeli cetvel eklendi.
 
