@@ -24,7 +24,8 @@ from PySide6.QtWidgets import (
 from . import APP_NAME, COPYRIGHT, VERSION, theme
 from .analysis import inspect_file
 from .office import OFFICE
-from .media_compression import compress_media, inspect_compression, media_target
+from .editor import edit_video, inspect_clip
+from .media_compression import VIDEO, compress_media, inspect_compression, media_target
 from .video import VIDEO_OUTPUTS, convert_video, inspect_video
 from .audio import DEMUXERS, OUTPUTS, convert_audio, inspect_audio
 from .conversion import FORMATS, Converted, convert
@@ -58,11 +59,13 @@ def usable_folder(folder):
         return False
 
 
-COMPRESS, DOCUMENTS, MEDIA = range(3)
+COMPRESS, DOCUMENTS, MEDIA, EDIT = range(4)
+TOOL_IDS = ("compress", "documents", "media", "editor")
 TOOLS = (
     ("Sıkıştırma", "pdf", "Dosya sıkıştırma", "PDF · JPEG · PNG · WebP · MP3 · WAV · MP4 · MOV · MKV", "PDF · JPG · PNG · MP3 · MP4"),
     ("Format dönüştürme", "image", "Fotoğraf ve belge", "PDF → Word · Excel · JPEG · PNG · GIF     /     HEIC · JPG · PNG → PDF", "PDF · HEIC · JPG · PNG · WebP · AVIF · TIFF"),
     ("Video ve Ses", "wave", "Ses ve video dönüştür", "Video ve ses formatlarını değiştirin veya videodan ses çıkarın.", "MP4 · MOV · MKV · WebM · AVI · MP3 · WAV · FLAC"),
+    ("Video düzenleme", "cut", "Video düzenleme", "İşaretli videolar sırayla tek MP4 dosyasına kaydedilir.", "MP4 · MOV · MKV · WebM · AVI · M4V · 3GP"),
 )
 
 
@@ -106,6 +109,7 @@ class App(QWidget):
         self.saved_to = set()
         self.rows: dict[str, int] = {}
         self.generation = 0
+        self.resume_generation = None
         self.cancel = Event()
         self.work_dir = None
         self.output = None
@@ -123,6 +127,7 @@ class App(QWidget):
         self.overwrite_mode = False
         self.tool = COMPRESS
         self.queues = {}
+        self.cuts = {}
         self.build()
         self.restore_output()
         self.apply_theme()
@@ -320,6 +325,20 @@ class App(QWidget):
         panel.setAutoFillBackground(False)
         outer.addWidget(self.options_scroll)
         column.addWidget(label("İşlem", "section"))
+        self.edit_panel, edit = box("", padding=0, spacing=6)
+        column.addWidget(self.edit_panel)
+        self.edit_panel.hide()
+        self.edit_clip_button = self.named_button("Klip düzenle", self.edit_clip, "choice", "cut")
+        edit.addWidget(self.edit_clip_button)
+        order = QHBoxLayout()
+        self.move_up = self.named_button("↑", lambda: self.move_clip(-1), "ghost", tooltip="Önceki")
+        self.move_down = self.named_button("↓", lambda: self.move_clip(1), "ghost", tooltip="Sonraki")
+        for control in (self.move_up, self.move_down):
+            order.addWidget(control)
+        edit.addLayout(order)
+        self.edit_summary = label("", "small")
+        self.edit_summary.setWordWrap(True)
+        edit.addWidget(self.edit_summary)
         self.audio_panel, audio = box("", padding=0, spacing=8)
         column.addWidget(self.audio_panel)
         self.audio_panel.hide()
@@ -501,29 +520,31 @@ class App(QWidget):
         self.generation += 1
         # Each tab owns its prepared files. Invalidate queued callbacks, not completed jobs.
         fields = ("entries", "results", "valid", "details", "states", "checked", "done_overwriting", "saved_to",
-                  "work_dir", "finished", "analysed", "reduction")
+                  "work_dir", "finished", "analysed", "reduction", "last_input")
         self.reduction = self.slider.value()
         self.queues[self.tool] = {name: getattr(self, name) for name in fields}
         self.options_scroll.verticalScrollBar().setValue(0)
         self.tool = index
         self.tabs.button(index).setChecked(True)
+        self.restore_output()
         state = self.queues.pop(index,
             dict(entries={}, results={}, valid={}, details={}, states={}, checked=set(), done_overwriting=set(), saved_to=set(),
-                 work_dir=None, finished=False, analysed=False, reduction=-1))
+                 work_dir=None, finished=False, analysed=False, reduction=-1, last_input=Path.home()))
         for name, value in state.items():
             setattr(self, name, value)
         media = index == MEDIA
         self.audio_panel.setVisible(media)
-        self.document_panel.setVisible(not media)
+        self.edit_panel.setVisible(index == EDIT)
+        self.document_panel.setVisible(index in (COMPRESS, DOCUMENTS))
         self.table.setColumnHidden(4, index != COMPRESS)
         self.hero_art.photo = index == DOCUMENTS
-        self.hero_art.audio = media
+        self.hero_art.audio = media or index == EDIT
         self.hero_art.update()
         for widget, caption in zip((self.headline, self.subtitle, self.file_note), TOOLS[index][2:]):
             bind(widget, caption)
         self.rebuild_rows()
         self.configure_operation(self.reduction)
-        if not self.analysed:
+        if not self.analysed or self.sources_changed(self.valid.keys() - self.done_overwriting):
             self.schedule()
             return
         for key in self.entries:
@@ -532,6 +553,8 @@ class App(QWidget):
         self.progress.setValue(int(self.finished))
         if self.finished:
             saved = sum(state in ("Kaydedildi", "Üzerine yazıldı") for state in self.states.values())
+            if index == EDIT and saved:
+                saved = 1
             bind(self.status, message("İşlem bitti · {saved} dosya kaydedildi", saved=saved)
                  if saved else ("Hazır" if self.results else "Hazırlanamadı"))
         else:
@@ -563,7 +586,8 @@ class App(QWidget):
         self.slider.setEnabled(allow_reduction)
         self.limit_button.setEnabled(allow_reduction)
         self.update_reduction_label(self.slider.value())
-        bind(self.start_button, "Dönüştür" if conversion else "Sıkıştırmaya başla")
+        bind(self.start_button, "MP4 oluştur" if self.tool == EDIT else
+             "Dönüştür" if conversion else "Sıkıştırmaya başla")
 
     def build_toast(self):
         self.toast, layout = box("toast", padding=13, spacing=3)
@@ -833,6 +857,8 @@ class App(QWidget):
             event.acceptProposedAction()
 
     def extensions(self):
+        if self.tool == EDIT:
+            return VIDEO
         if self.tool == MEDIA:
             return DEMUXERS
         return EXTENSIONS | (set(DEMUXERS) if self.tool == COMPRESS else HEIF_EXTENSIONS)
@@ -891,6 +917,8 @@ class App(QWidget):
         if not self.exporting and keys:
             for key in keys:
                 self.entries.pop(key, None)
+                if self.tool == EDIT:
+                    self.cuts.pop(key, None)
                 self.checked.discard(key)
             self.rebuild_rows()
             self.schedule()
@@ -898,6 +926,8 @@ class App(QWidget):
     def clear(self):
         if not self.exporting and self.entries:
             self.entries.clear()
+            if self.tool == EDIT:
+                self.cuts.clear()
             self.checked.clear()
             self.rebuild_rows()
             self.schedule()
@@ -944,6 +974,8 @@ class App(QWidget):
             self.checked.add(key)
         else:
             self.checked.discard(key)
+        if self.tool == EDIT and self.finished:
+            self.schedule()
         self.refresh_actions()
 
     def slider_changed(self, value):
@@ -995,6 +1027,8 @@ class App(QWidget):
         inspect = inspect_compression if self.tool == COMPRESS else inspect_file
         if self.tool == MEDIA:
             inspect = inspect_video if self.audio_format.currentText() in VIDEO_OUTPUTS else inspect_audio
+        if self.tool == EDIT:
+            inspect = inspect_clip
         self.pool.submit(self.analysis_worker, self.generation, self.cancel, list(self.entries.items()), inspect)
 
     def analysis_worker(self, generation, cancel, entries, inspect):
@@ -1021,15 +1055,38 @@ class App(QWidget):
 
     def finish_analysis(self):
         self.analysed = True
+        if self.tool == EDIT and self.entries and not self.selected_keys():
+            self.table.selectRow(0)
+        self.show_details()
+        if self.resume_generation == self.generation:
+            self.resume_generation = None
+            self.start_processing()
+            if self.exporting:
+                return
         bind(self.status, ("Analiz edildi", f"· {len(self.valid)}/{len(self.entries)}"))
         self.refresh_actions()
+
+    def sources_changed(self, keys):
+        try:
+            return any(fingerprint(self.entries[k].source) != self.valid[k] for k in keys)
+        except OSError:
+            return True
 
     def start_processing(self):
         keys = [key for key in self.entries
                 if key in self.valid and key in self.checked and key not in self.done_overwriting]
+        if self.tool == EDIT and not self.checked.issubset(self.valid):
+            return
         if not self.analysed or self.exporting or not keys:
             return
         if not self.overwrite_mode and not self.require_output():
+            return
+        # A different tab may have replaced an input since analysis. Refresh copies
+        # automatically, but never silently overwrite a changed original.
+        if self.sources_changed(keys):
+            self.schedule()
+            if not self.overwrite_mode:
+                self.resume_generation = self.generation
             return
         if self.finished and all(key in self.results for key in keys) and self.save_keys():
             # Retry failed copies or export to a newly selected folder without re-encoding.
@@ -1039,7 +1096,7 @@ class App(QWidget):
         if self.work_dir is not None:
             self.pool.submit(shutil.rmtree, self.work_dir, ignore_errors=True)
         self.generation += 1
-        self.work_dir = Path(self.temp.name) / str(self.generation)
+        self.work_dir = Path(self.temp.name) / TOOL_IDS[self.tool] / str(self.generation)
         self.cancel = Event()
         self.results.clear()
         self.saved_to.clear()
@@ -1061,6 +1118,11 @@ class App(QWidget):
             self.start_button.hide()
             self.cancel_media.show()
             self.progress.setRange(0, 0)
+        if self.tool == EDIT:
+            clips = [(self.entries[k].source, self.entries[k].relative, self.valid[k], self.cuts.get(k))
+                     for k in keys]
+            self.pool.submit(self.edit_worker, self.generation, self.cancel, self.work_dir, keys, clips)
+            return
         self.pool.submit(
             self.preview_worker, self.generation, self.cancel, self.work_dir,
             [(key, self.entries[key], self.valid[key]) for key in keys],
@@ -1068,6 +1130,20 @@ class App(QWidget):
             output_format,
             self.bitrate.currentData(),
         )
+
+    def edit_worker(self, generation, cancel, directory, keys, clips):
+        for key in keys:
+            self.post(generation, self.show_working, key)
+        try:
+            directory.mkdir(parents=True)
+            result = edit_video(clips, directory, cancel.is_set)
+            self.post(generation, self.show_result, keys[0], result, "", 1)
+        except Cancelled:
+            return
+        except Exception as exc:
+            for key in keys:
+                self.post(generation, self.show_result, key, None, str(exc) or "Dosya işlenemedi.", 1)
+        self.post(generation, self.finish_preview, 1)
 
     def post(self, generation, callback, *args):
         self.events.put((generation, callback, args))
@@ -1206,9 +1282,43 @@ class App(QWidget):
         status.setToolTip(render(self.details.get(key, state)))
         status.setForeground(QColor(ready_color))
 
+    def move_clip(self, delta):
+        keys = self.selected_keys()
+        if self.exporting or self.tool != EDIT or len(keys) != 1:
+            return
+        ordered = list(self.entries)
+        row = ordered.index(keys[0])
+        target = row + delta
+        if 0 <= target < len(ordered):
+            ordered.insert(target, ordered.pop(row))
+            self.entries = {k: self.entries[k] for k in ordered}
+            self.rebuild_rows()
+            self.table.selectRow(target)
+            self.schedule()
+
+    def edit_clip(self):
+        from .player import show_player
+
+        keys = self.selected_keys()
+        if self.exporting or self.tool != EDIT or len(keys) != 1 or keys[0] not in self.valid:
+            return
+        key = keys[0]
+        ranges = show_player(self, self.entries[key].source, editing=True, ranges=self.cuts.get(key))
+        if ranges is not None:
+            self.cuts[key] = ranges
+            self.schedule()
+
     def show_details(self):
         keys = self.selected_keys()
         key = keys[0] if len(keys) == 1 else None
+        if self.tool == EDIT:
+            row = self.rows.get(key, -1)
+            self.edit_clip_button.setEnabled(not self.exporting and key in self.valid)
+            self.move_up.setEnabled(not self.exporting and row > 0)
+            self.move_down.setEnabled(not self.exporting and 0 <= row < len(self.entries) - 1)
+            ranges = self.cuts.get(key, [])
+            bind(self.edit_summary, "  ·  ".join(f"{a/1000:g}–{b/1000:g} s" for a, b in ranges)
+                 or "MP4 · H.264 · AAC")
         self.preview_button.setEnabled(not self.exporting and key is not None and (
             key in self.valid or self.can_preview_source(key)))
         detail = self.details.get(key, "İşaretli dosyalar kaydedilir." if self.entries else "")
@@ -1228,6 +1338,8 @@ class App(QWidget):
             return
         source = self.entries[key].source
         result = self.results.get(key)
+        if self.tool == EDIT and key in self.checked and self.results:
+            result = next(iter(self.results.values()))
         try:
             if source.suffix.lower() in DEMUXERS:
                 from .player import show_player
@@ -1263,14 +1375,25 @@ class App(QWidget):
         self.destination.setToolTip(full)
         self.open_button.setEnabled(self.output is not None and not self.exporting)
 
+    def output_group(self):
+        return "files/" + TOOL_IDS[self.tool]
+
     def restore_output(self):
-        saved_path = self.preferences.value("files/outputPath", "")
+        if self.output_access:
+            self.output_access.close()
+        self.output_access = self.output = None
+        self.output_missing = False
+        group = self.output_group()
+        # Migrate the former shared folder once per workspace.
+        if not self.preferences.contains(group + "/outputPath"):
+            group = "files"
+        saved_path = self.preferences.value(group + "/outputPath", "")
         if saved_path:
             try:
                 if self.use_bookmarks:
                     from .macos_bookmarks import FolderAccess
 
-                    bookmark = self.preferences.value("files/outputBookmark", QByteArray())
+                    bookmark = self.preferences.value(group + "/outputBookmark", QByteArray())
                     self.output_access = FolderAccess(bytes(bookmark))
                     folder = self.output_access.path
                 else:
@@ -1283,10 +1406,16 @@ class App(QWidget):
                 self.clear_output()
         self.update_destination()
 
-    def remember_output(self, bookmark=None):
-        self.preferences.setValue("files/outputPath", str(self.output))
-        if bookmark is not None:
-            self.preferences.setValue("files/outputBookmark", QByteArray(bookmark))
+    def remember_output(self, bookmark=None, *, selected=False):
+        groups = [self.output_group()]
+        if selected:
+            groups.append("files")
+        for group in groups:
+            self.preferences.setValue(group + "/outputPath", str(self.output))
+            if bookmark is not None:
+                self.preferences.setValue(group + "/outputBookmark", QByteArray(bookmark))
+            else:
+                self.preferences.remove(group + "/outputBookmark")
         self.preferences.sync()
 
     def clear_output(self):
@@ -1317,7 +1446,7 @@ class App(QWidget):
                 self.output_access = None
             self.output = folder
             self.output_missing = False
-            self.remember_output(bookmark)
+            self.remember_output(bookmark, selected=True)
             self.update_destination()
             self.refresh_actions()
 
@@ -1353,7 +1482,8 @@ class App(QWidget):
     def refresh_actions(self):
         self.open_button.setEnabled(self.output is not None and not self.exporting)
         keys = self.checked.intersection(self.valid).difference(self.done_overwriting)
-        self.start_button.setEnabled(self.analysed and not self.exporting and bool(keys))
+        complete = self.tool != EDIT or self.checked.issubset(self.valid)
+        self.start_button.setEnabled(self.analysed and not self.exporting and bool(keys) and complete)
 
     def confirm_overwrite(self, count):
         dialog = self.dialog("Dosyaların üzerine yaz", 480)
@@ -1428,6 +1558,11 @@ class App(QWidget):
         self.post(generation, self.finish_export, saved, failed, unchanged)
 
     def show_saved(self, key, index, state, detail, in_place):
+        if self.tool == EDIT:
+            for other in self.checked - {key}:
+                self.states[other] = state
+                self.details[other] = detail
+                self.update_row(other)
         self.states[key] = state
         self.details[key] = detail
         if not in_place and state == "Kaydedildi":

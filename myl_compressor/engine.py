@@ -40,7 +40,9 @@ class Result:
 
 def fingerprint(path: Path) -> tuple[int, int, int, int]:
     st = path.stat()
-    return st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_ino
+    # Finder tags and permissions can change ctime without editing the file.
+    # Device + inode identify replacement, mtime and length identify edits.
+    return st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino
 
 
 def target_size(size: int, reduction: int, size_limit: int | None = LIMIT) -> int:

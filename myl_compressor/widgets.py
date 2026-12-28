@@ -128,7 +128,12 @@ def glyph(name, color):
         for (x1, y1), (x2, y2) in zip(points, points[1:]):
             p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
 
-    if name == "wave":
+    if name == "cut":
+        for y in (5, 15):
+            p.drawEllipse(QPointF(5, y), 2.5, 2.5)
+        line((7, 6.5), (17, 16))
+        line((7, 13.5), (17, 4))
+    elif name == "wave":
         for x, height in enumerate((2, 5, 8, 4, 6, 2)):
             line((2.5 + 3*x, 10-height), (2.5 + 3*x, 10+height))
     elif name == "plus":

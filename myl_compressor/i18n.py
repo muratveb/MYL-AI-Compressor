@@ -40,6 +40,17 @@ CORE = (
     ("Aç", "Open"), ("Seç", "Select"), ("Çıktı klasörü", "Output folder"),
 )
 ENGLISH = dict(CORE) | {
+    "Video düzenleme": "Video editing",
+    "İşaretli videolar sırayla tek MP4 dosyasına kaydedilir.": "Checked videos are joined in order into one MP4.",
+    "Klip düzenle": "Edit clip",
+    "MP4 oluştur": "Create MP4",
+    "Başlangıç": "Start",
+    "Bitiş": "End",
+    "Seçimi tut": "Keep selection",
+    "Seçimi sil": "Delete selection",
+    "Sıfırla": "Reset",
+    "Uygula": "Apply",
+
     "Fotoğraf ve belge": "Photos and documents",
     "Dosya daha fazla küçültülemedi.": "The file could not be reduced further.",
     "Görüntü ve varsa ses birlikte dönüştürülür.": "Video and audio, if present, are converted together.",
@@ -151,6 +162,7 @@ EXTRA = (
     "Medya dosyası okunamadı.", "Oynat", "Duraklat", "Ses", "Çıktı formatı", "Önizleme açılamadı",
     "Görüntü ve varsa ses birlikte dönüştürülür.", "Bu dosyada video bulunamadı.",
     "Fotoğraf ve belge", "Dosya daha fazla küçültülemedi.",
+    "Video düzenleme", "İşaretli videolar sırayla tek MP4 dosyasına kaydedilir.", "Klip düzenle", "MP4 oluştur", "Başlangıç", "Bitiş", "Seçimi tut", "Seçimi sil", "Sıfırla", "Uygula",
 )
 
 def load_catalogs():

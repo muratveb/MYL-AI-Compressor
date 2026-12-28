@@ -4,6 +4,9 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+- **2026-12-28T21:14:18+03:00** — Sekme başına çıktı dizini, macOS klasör izni ve geçici çalışma alanı ayrıldı. Dosya kimliği ve içerik değişikliği kontrolleri, Finder üst verisi kaynaklı gereksiz uyarıları önleyecek şekilde güncellendi.
+- **2026-12-28T21:18:12+03:00** — Çevrimdışı video düzenleme sekmesine kırpma, birden fazla bölüm silme, klip sıralama, tek MP4 oluşturma, ses eşleme, önizleme ve 30 dilde kontroller eklendi.
+
 - **2026-12-28T21:03:25+03:00** — İlk sekmede PDF, görsel, ses ve video sıkıştırma birleştirildi. Ses ve video özgün dosyaları korunur. Otomatik medya hedefi %30 küçültmedir.
 - **2026-12-28T21:03:26+03:00** — Fotoğraf ve belge dönüşümü ayrı sekmeye taşındı. Word ve Excel çıktıları, tarama görselleri, uygulama içi içerik önizlemesi ve 30 dil için yeni metinler eklendi.
 

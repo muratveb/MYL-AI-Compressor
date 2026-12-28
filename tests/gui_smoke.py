@@ -8,7 +8,7 @@ from unittest.mock import patch
 from PIL import Image
 from pillow_heif import from_pillow
 from PySide6.QtCore import QSettings, Qt, QTimer
-from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QPushButton
+from PySide6.QtWidgets import QApplication, QDoubleSpinBox, QComboBox, QDialog, QPushButton
 
 from myl_compressor import app, theme
 
@@ -244,10 +244,72 @@ def main():
             ui.start_button.click()
             until(lambda: ui.finished and not ui.exporting)
             assert (destination / "Kayıt_myl.mp4").stat().st_size < clip.stat().st_size
+            ui.tabs.button(app.DOCUMENTS).click()
+            documents = folder / "Documents"
+            documents.mkdir()
+            with patch.object(app, "choose_paths", return_value=[str(documents)]):
+                ui.pick_output()
+            ui.format_box.setCurrentText("JPEG")
+            until(lambda: ui.analysed)
+            ui.start_button.click()
+            until(lambda: ui.finished and not ui.exporting)
+            converted = documents / "Test_converted_myl.jpg"
+            assert converted.exists()
+            ui.tabs.button(app.COMPRESS).click()
+            assert ui.output == destination
+            ui.clear()
+            ui.add_paths([converted])
+            until(lambda: ui.analysed)
+            converted.chmod(0o600)
+            ui.start_button.click()
+            until(lambda: ui.finished and not ui.exporting)
+            assert (destination / "Test_converted_myl_myl.jpg").exists(), ui.details
+            ui.tabs.button(app.DOCUMENTS).click()
+            assert ui.output == documents and ui.results
+            ui.tabs.button(app.EDIT).click()
+            edits = folder / "Edited"
+            edits.mkdir()
+            with patch.object(app, "choose_paths", return_value=[str(edits)]):
+                ui.pick_output()
+            second = folder / "Second.mp4"
+            make_video(second, sound=False)
+            ui.add_paths([clip, second])
+            until(lambda: ui.analysed)
+            ui.move_down.click()
+            until(lambda: ui.analysed)
+            assert next(iter(ui.entries.values())).source == second
+            ui.table.selectRow(1)
+
+            deadline = time.monotonic() + 8
+
+            def edit_range():
+                modal = QApplication.activeModalWidget()
+                spins = modal.findChildren(QDoubleSpinBox)
+                if time.monotonic() > deadline:
+                    modal.reject()
+                    return
+                if spins[1].maximum() < .8:
+                    QTimer.singleShot(100, edit_range)
+                    return
+                spins[0].setValue(.2)
+                spins[1].setValue(.6)
+                for caption in ("Seçimi sil", "Uygula"):
+                    next(b for b in modal.findChildren(QPushButton) if b.text() == caption).click()
+
+            QTimer.singleShot(350, edit_range)
+            ui.edit_clip_button.click()
+            until(lambda: ui.analysed)
+            assert next(iter(ui.cuts.values()))[0] == (0, 200), ui.cuts
+            ui.start_button.click()
+            until(lambda: ui.finished and not ui.exporting)
+            assert (edits / "Second_edit_myl.mp4").exists(), ui.details
             reloaded = QSettings(str(folder / "preferences.ini"), QSettings.Format.IniFormat)
             restored = app.App(reloaded)
             try:
-                assert restored.output == destination
+                for tab, folder_name in ((app.EDIT, edits), (app.DOCUMENTS, documents),
+                                         (app.MEDIA, destination), (app.COMPRESS, destination)):
+                    restored.switch_tool(tab)
+                    assert restored.output == folder_name, (tab, restored.output)
                 relocated = folder / "Yeni çıktı"
                 destination.rename(relocated)
                 with patch.object(app, "choose_paths", return_value=[]):

@@ -8,11 +8,14 @@
 
 **MYL AI Compressor**, PDF, görsel, ses ve video dosyalarını tamamen bilgisayarınızda, çevrimdışı olarak sıkıştıran ve dönüştüren bir masaüstü uygulamasıdır. Belgeleriniz, geçici önizlemeleriniz ve çıktı dosyalarınız cihazınızda kalır; reklam, analitik, hesap kaydı veya telemetri içermez. PDF ve görsel sıkıştırma çıktıları **1.000.000 bayttan küçüktür**.
 
-### Üç çalışma sekmesi
+### Dört çalışma sekmesi
 
 - **Sıkıştırma** — PDF, görsel, ses ve video ekleyin. Otomatik medya hedefi %30 küçültmedir. Yüzdeyi çubuktan değiştirebilirsiniz. Ses örnekleme hızı, görüntü çözünürlüğü veya kalite düşebilir. İlk video ve ses izi korunur. Medya ayrı dosyaya kaydedilir. Daha küçük çıktı üretilemezse kaynak korunur.
 - **Format dönüştürme** — Fotoğraf ve belgeleri dönüştürün. PDF metnini Word (.docx) veya sayfa başına bir çalışma sayfasıyla Excel (.xlsx) olarak aktarın. Metinsiz sayfalar görsel olarak eklenir. OCR uygulanmaz. Karmaşık yerleşim ve sütunlar değişebilir. Format dönüşümünde boyut sınırı varsayılan olarak kapalıdır.
 - **Video ve Ses** — MP4, MOV, MKV, WebM, M4V, 3GP, AVI veya ses dosyaları (MP3, M4A, AAC, WAV, FLAC, OGG, Opus) ekleyin. İlk video izini varsa ilk ses iziyle birlikte MP4, MOV, MKV veya WebM olarak dönüştürün. Altyazılar ve ek izler aktarılmaz. İlk ses izini MP3, M4A (AAC), WAV veya FLAC olarak kaydedin. MP3 ve M4A için 128–320 kbps seçilebilir. Çok kanallı ses stereoya çevrilir. Destek, dosyanın içindeki kodeğe bağlıdır.
+- **Video düzenleme** — Videoları ekleyin, bir satır seçin ve **Klip düzenle** düğmesini açın. Oynatıcıda başlangıç ve bitişi işaretleyin veya saniye girin. **Seçimi tut** ile kırpın ya da **Seçimi sil** ile aradan bir bölüm çıkarın. Aynı kaynak zaman çizelgesinde birden çok bölüm silebilirsiniz. **Uygula** ile listeye dönün, oklarla sıralayın ve **MP4 oluştur** düğmesine basın. İşaretlenen klipler tek dosyaya yazılır. İlk klibin oranı korunur, uzun kenar en fazla 1920 piksel olur. Video H.264, varsa ilk ses izi AAC olarak yeniden kodlanır. Sessiz bölümlere sessizlik eklenir.
+
+Her sekme kendi listesini ve son seçilen çıktı klasörünü kullanır. İlk kullanımda önceden kayıtlı klasör devralınır.
 
 Dosyaya çift tıklayarak önizleyin. Dönüşümden sonra oynatıcının üst kısmından özgün dosya ve hazırlanan çıktı arasında geçiş yapın. Klasöre kopyalama modunda çıktılar seçili klasöre otomatik kaydedilir. Kayıtlı bir klasör yoksa işlem başlamadan önce bir klasör seçin. **Çıktı klasörünü aç** ile dosyalarınıza ulaşın. Özgün dosyanın üzerine yazmak ayrıca onay gerektirir. Sekmeler arası geçişte dosya listeleri ve sonuçlar oturum boyunca korunur. Çevrimdışı çalışır, ayrı bir FFmpeg kurulumu gerektirmez.
 
@@ -86,11 +89,14 @@ Geliştirme ve yerel paketleme için aynı ortamda `requirements-build.txt` bağ
 
 **MYL AI Compressor** compresses and converts PDF, image, audio and video files completely offline on your computer. Your documents, temporary previews, and outputs stay on your device. The app contains no ads, analytics, account sign-in, or telemetry. PDF and image compression targets **under 1,000,000 bytes**.
 
-### Three workspaces
+### Four workspaces
 
 - **Compression** — Reduce PDFs, images, audio and video. Automatic media compression targets a 30% reduction. Media is saved as a smaller copy and may lose resolution or sample rate. Only the first video and audio tracks are included.
 - **Format conversion** — Convert images and documents. Export PDF text to Word (.docx) or Excel (.xlsx), one sheet per page. Scans without text are embedded as pictures without OCR. Complex layouts and columns may change. Conversion defaults to no size target.
 - **Video & Audio** — Add MP4, MOV, MKV, WebM, M4V, 3GP, AVI or audio files (MP3, M4A, AAC, WAV, FLAC, OGG, Opus). Convert the first video track and optional first audio track to MP4, MOV, MKV or WebM. Subtitles and additional tracks are not copied. Export the first audio track as MP3, M4A (AAC), WAV or FLAC. MP3 and AAC support 128–320 kbps. Multichannel audio is mixed down to stereo. Input support depends on the codec.
+- **Video editing** — Select a row and open **Edit clip**. Mark start and end during playback or enter seconds. Use **Keep selection** to trim or **Delete selection** to remove one or more intervals on the original timeline. Click **Apply**, reorder with the arrows, then **Create MP4**. Checked clips become a single H.264 file matching the first clip’s aspect ratio, up to 1920 pixels on the long side. The first audio track is encoded as AAC, with silence for clips without audio.
+
+Each workspace keeps its own queue and last output folder. New workspaces inherit the previously selected folder.
 
 Double-click a file to preview it. After conversion, switch between the original file and converted output in the player. Copy mode saves automatically to the selected folder. If there is no saved folder, choose one before processing. Use **Open output folder** to see the files. Overwriting originals still requires confirmation. Each tab keeps its queue and results for the session. Works offline without a separate FFmpeg installation.
 
