@@ -31,7 +31,7 @@ options = [
     f"--distpath={args.dist.resolve()}", f"--workpath={args.work.resolve()}",
     f"--specpath={args.work.resolve()}",
     "--collect-all=pypdfium2_raw", "--copy-metadata=pypdfium2",
-    "--collect-all=docx", "--copy-metadata=python-docx", "--copy-metadata=openpyxl",
+    f"--additional-hooks-dir={root / 'tools' / 'hooks'}", "--copy-metadata=python-docx", "--copy-metadata=openpyxl",
     "--copy-metadata=et-xmlfile",
     "--collect-all=av", "--copy-metadata=av",
     "--copy-metadata=Pillow", "--copy-metadata=pikepdf",
