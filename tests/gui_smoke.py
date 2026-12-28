@@ -78,7 +78,7 @@ def main():
             assert not ui.results and not ui.finished
             ui.set_sound(False)
             ui.start_button.click()
-            until(lambda: ui.finished)
+            until(lambda: ui.finished and not ui.exporting)
             assert len(ui.results) == 2, ui.details
             first = next(result for result in ui.results.values() if result.source.samefile(path))
             assert first.size < 1_000_000
@@ -97,8 +97,8 @@ def main():
                 picker.setCurrentIndex(picker.findData("fr"))
                 assert dialog.windowTitle() == "Paramètres"
                 assert ui.start_button.text() == "Démarrer la compression"
-                assert "Traitement terminé" in ui.toast_title.text()
-                assert "prévisualiser" in ui.toast_body.text()
+                assert app.tr("Hazır") in ui.toast_title.text()
+                assert app.tr("Çıktıları kaydet") in ui.toast_body.text()
                 assert len(ui.results) == 2
                 assert ui.opacity_caption.text() == "85%"
                 picker.setCurrentIndex(picker.findData("tr"))
@@ -111,7 +111,7 @@ def main():
             until(lambda: ui.analysed)
             assert not ui.results
             ui.start_button.click()
-            until(lambda: ui.finished)
+            until(lambda: ui.finished and not ui.exporting)
             key, result = next((key, result) for key, result in ui.results.items() if result.source.samefile(path))
             assert result.size < first.size and result.size <= result.target
             destination = folder / "Çıktılar"
@@ -158,9 +158,11 @@ def main():
             until(lambda: ui.analysed)
             assert ui.start_button.isEnabled()
             ui.start_button.click()
-            until(lambda: ui.finished)
+            until(lambda: ui.finished and not ui.exporting)
             result = next(iter(ui.results.values()))
             assert result.method == "JPG"
+            assert (destination / "Fotoğraf_converted_myl.jpg").is_file()
+            assert not ui.save_button.isEnabled()
             from tests.test_audio import make_video
             clip = folder / "Kayıt.mp4"
             make_video(clip)
@@ -180,24 +182,35 @@ def main():
             until(lambda: ui.analysed)
             assert not ui.results and not ui.exporting
             ui.start_button.click()
-            until(lambda: ui.finished)
+            until(lambda: ui.finished and not ui.exporting)
             assert next(iter(ui.results.values())).method == "MP3"
             ui.tabs.button(app.PDF).click()
             assert len(ui.valid) == 1 and ui.raster_box.isVisible()
             ui.tabs.button(app.PHOTO).click()
             assert next(iter(ui.results.values())) == result and ui.slider.value() == -1
             ui.tabs.button(app.MEDIA).click()
-            assert ui.save_button.isEnabled()
-            ui.save_button.click()
-            until(lambda: not ui.exporting)
+            assert not ui.save_button.isEnabled()
             assert (destination / "Kayıt_myl.mp3").is_file()
+            assert len(list(destination.glob("Kayıt*.mp3"))) == 1
             assert ui.headline.text() == "Ses ve video dönüştür"
             ui.audio_format.setCurrentText("MKV")
             assert not ui.bitrate.isVisible()
             until(lambda: ui.analysed)
             ui.start_button.click()
-            until(lambda: ui.finished)
+            until(lambda: ui.finished and not ui.exporting)
             assert next(iter(ui.results.values())).method == "MKV"
+            assert (destination / "Kayıt_myl.mkv").is_file()
+            assert str(destination) in ui.toast_body.text()
+            assert ui.toast.y() < 90
+            assert ui.toast.geometry().right() == ui.info_button.mapTo(ui.shell, ui.info_button.rect().bottomRight()).x()
+            with patch.object(app.Converted, "save", side_effect=PermissionError("read only")):
+                ui.start_button.click()
+                until(lambda: ui.finished and not ui.exporting)
+                assert ui.toast_title.text() == "Kaydedilemedi"
+                assert ui.save_button.isEnabled()
+            ui.save_button.click()
+            until(lambda: not ui.exporting)
+            assert (destination / "Kayıt_myl_2.mkv").is_file()
             reloaded = QSettings(str(folder / "preferences.ini"), QSettings.Format.IniFormat)
             restored = app.App(reloaded)
             try:

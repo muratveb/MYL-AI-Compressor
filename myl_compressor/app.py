@@ -101,6 +101,7 @@ class App(QWidget):
         self.states: dict[str, str] = {}
         self.checked: set[str] = set()
         self.done_overwriting: set[str] = set()
+        self.saved_to = set()
         self.rows: dict[str, int] = {}
         self.generation = 0
         self.cancel = Event()
@@ -195,7 +196,7 @@ class App(QWidget):
         self.sound_button = self.named_button("", self.toggle_sound, "ghost", "sound", "Bildirim sesi")
         row.addWidget(self.sound_button)
         row.addWidget(self.named_button("Ayarlar", self.show_settings, "ghost", "settings"))
-        info = self.named_button("", self.show_about, "ghost", "info", "Hakkında")
+        self.info_button = info = self.named_button("", self.show_about, "ghost", "info", "Hakkında")
         bind(info, "Hakkında", "setAccessibleName")
         row.addWidget(info)
         spacer = QWidget()
@@ -503,7 +504,7 @@ class App(QWidget):
         self.cancel.set()
         self.generation += 1
         # Each tab owns its prepared files. Invalidate queued callbacks, not completed jobs.
-        fields = ("entries", "results", "valid", "details", "states", "checked", "done_overwriting",
+        fields = ("entries", "results", "valid", "details", "states", "checked", "done_overwriting", "saved_to",
                   "work_dir", "finished", "analysed", "compression_reduction")
         self.queues[self.tool] = ({name: getattr(self, name) for name in fields},
                                   self.operation.currentIndex(), self.slider.value(), self.format_box.currentIndex())
@@ -511,7 +512,7 @@ class App(QWidget):
         self.tool = index
         self.tabs.button(index).setChecked(True)
         state, operation, reduction, fmt = self.queues.pop(index, (
-            dict(entries={}, results={}, valid={}, details={}, states={}, checked=set(), done_overwriting=set(),
+            dict(entries={}, results={}, valid={}, details={}, states={}, checked=set(), done_overwriting=set(), saved_to=set(),
                  work_dir=None, finished=False, analysed=False, compression_reduction=0), 0, 0, 0))
         for name, value in state.items():
             setattr(self, name, value)
@@ -536,7 +537,12 @@ class App(QWidget):
             self.update_row(key)
         self.progress.setRange(0, 1)
         self.progress.setValue(int(self.finished))
-        bind(self.status, "İşlem tamamlandı" if self.finished else "Analiz edildi")
+        if self.finished:
+            saved = sum(state in ("Kaydedildi", "Üzerine yazıldı") for state in self.states.values())
+            bind(self.status, message("İşlem bitti · {saved} dosya kaydedildi", saved=saved)
+                 if saved else ("Hazır" if self.results else "Hazırlanamadı"))
+        else:
+            bind(self.status, "Analiz edildi")
         self.show_details()
         self.refresh_save()
 
@@ -641,8 +647,12 @@ class App(QWidget):
         self.neon.set_active(enabled and not self.isMinimized())
 
     def place_toast(self):
-        self.toast.move(max(0, self.shell.width() - self.toast.width() - 27),
-                        max(0, self.shell.height() - self.toast.height() - 84))
+        # Align just below the information button without covering the title-bar controls.
+        anchor = self.info_button.mapTo(self.shell, self.info_button.rect().bottomLeft())
+        x = anchor.x()
+        if not self.isRightToLeft():
+            x += self.info_button.width() - self.toast.width()
+        self.toast.move(max(10, min(x, self.shell.width() - self.toast.width() - 10)), anchor.y() + 10)
 
     def show_toast(self, title, body):
         bind(self.toast_title, title)
@@ -957,6 +967,7 @@ class App(QWidget):
         self.details.clear()
         self.states.clear()
         self.done_overwriting.clear()
+        self.saved_to.clear()
         self.finished = False
         self.progress.setRange(0, 1)
         self.progress.setValue(0)
@@ -1015,6 +1026,10 @@ class App(QWidget):
         keys = [key for key in self.entries if key in self.valid and key in self.checked]
         if not self.analysed or self.exporting or not keys:
             return
+        if not self.overwrite_mode and (self.output is not None or self.output_missing):
+            if not self.require_output():
+                return
+        self.dismiss_toast()
         if self.work_dir is not None:
             self.pool.submit(shutil.rmtree, self.work_dir, ignore_errors=True)
         self.generation += 1
@@ -1022,6 +1037,7 @@ class App(QWidget):
         self.cancel = Event()
         self.results.clear()
         self.done_overwriting.clear()
+        self.saved_to.clear()
         self.finished = False
         self.exporting = True
         converting = self.tool == MEDIA or self.operation.currentData()
@@ -1136,10 +1152,19 @@ class App(QWidget):
         self.progress.setRange(0, count)
         self.progress.setValue(count)
         self.finished = True
-        title = ("İşlem tamamlandı", f"· {len(self.results)}/{count}")
+        if self.results and not self.overwrite_mode and self.output is not None:
+            self.save()
+            return
+        title = ("Hazır" if self.results else "Hazırlanamadı", f"· {len(self.results)}/{count}")
         bind(self.status, title)
-        self.show_toast(title, "Hazırlanan çıktıları önizleyebilir veya kaydedebilirsiniz.")
-        if self.sound:
+        if not self.results:
+            self.show_toast(title, next((self.details[k] for k in self.entries
+                                         if self.states.get(k) == "Hazırlanamadı"), "Dosya işlenemedi."))
+        elif self.overwrite_mode:
+            self.show_toast(title, "Hazırlanan çıktıları önizleyebilir veya kaydedebilirsiniz.")
+        else:
+            self.show_toast(title, ("Çıktı klasörü seçilmedi", "·", "Çıktıları kaydet"))
+        if self.sound and self.results:
             self.pool.submit(self.play_sound, self.generation)
         self.show_details()
         self.refresh_save()
@@ -1286,6 +1311,7 @@ class App(QWidget):
             self.output_missing = False
             self.remember_output(bookmark)
             self.update_destination()
+            self.refresh_save()
 
     def require_output(self):
         if usable_folder(self.output):
@@ -1313,7 +1339,8 @@ class App(QWidget):
                 self.show_toast("Çıktı klasörü açılamadı", str(exc))
 
     def save_keys(self):
-        return [key for key in self.results if key in self.checked and key not in self.done_overwriting]
+        return [key for key in self.results if key in self.checked and key not in self.done_overwriting
+                and (self.overwrite_mode or (key, self.output) not in self.saved_to)]
 
     def refresh_save(self):
         self.save_button.setEnabled(self.finished and not self.exporting and bool(self.save_keys()))
@@ -1345,7 +1372,14 @@ class App(QWidget):
             if changing and not self.confirm_overwrite(changing):
                 return
         elif not self.require_output():
+            self.refresh_save()
+            bind(self.status, "Çıktı klasörüne erişilemiyor.")
+            self.show_toast("Kaydedilemedi", "Çıktı klasörü seç")
             return
+        else:
+            keys = self.save_keys()
+            if not keys:
+                return
         self.exporting = True
         for widget in self.controls:
             widget.setEnabled(False)
@@ -1384,6 +1418,8 @@ class App(QWidget):
     def show_saved(self, key, index, state, detail, in_place):
         self.states[key] = state
         self.details[key] = detail
+        if not in_place and state == "Kaydedildi":
+            self.saved_to.add((key, self.output))
         if in_place and state != "Kaydedilemedi":
             self.done_overwriting.add(key)
         self.progress.setValue(index)
@@ -1398,7 +1434,14 @@ class App(QWidget):
         self.refresh_save()
         self.show_details()
         title = message("İşlem bitti · {saved} dosya kaydedildi", saved=saved)
+        if failed and not saved:
+            title = "Kaydedilemedi"
         detail = []
+        if saved and not self.overwrite_mode:
+            detail.append(str(self.output))
+        not_prepared = sum(self.states.get(k) == "Hazırlanamadı" for k in self.checked)
+        if not_prepared:
+            detail.extend(("Hazırlanamadı", str(not_prepared)))
         if failed:
             detail.append(message("{failed} dosya kaydedilemedi.", failed=failed))
         if unchanged:
@@ -1409,7 +1452,7 @@ class App(QWidget):
         self.show_toast(title, tuple(detail))
         if failed and not self.overwrite_mode and not usable_folder(self.output):
             self.require_output()
-        if self.sound:
+        if self.sound and saved:
             self.pool.submit(self.play_sound, self.generation)
 
     def play_sound(self, generation):
