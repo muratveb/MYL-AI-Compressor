@@ -81,7 +81,15 @@ def edit_video(clips, scratch, cancelled):
                 width, height = (max(2, int(v * scale) // 2 * 2) for v in (width, height))
                 rate = video.average_rate or Fraction(30)
             has_audio |= bool(probe.streams.audio)
-            plans.append((source, angle, ranges or [(0, duration)]))
+            # An intact split is just an edit marker. Avoid extra seeks and
+            # resampler resets when neither side has been removed.
+            spans = []
+            for left, right in ranges or [(0, duration)]:
+                if spans and spans[-1][1] == left:
+                    spans[-1] = (spans[-1][0], right)
+                else:
+                    spans.append((left, right))
+            plans.append((source, angle, spans))
             del frame
 
     try:

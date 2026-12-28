@@ -128,7 +128,26 @@ def glyph(name, color):
         for (x1, y1), (x2, y2) in zip(points, points[1:]):
             p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
 
-    if name == "cut":
+    if name == "blade":
+        p.translate(10, 10)
+        p.rotate(-35)
+        line((-8, -5), (8, -5), (8, -2), (6.5, -2), (6.5, 2), (8, 2),
+             (8, 5), (-8, 5), (-8, 2), (-6.5, 2), (-6.5, -2), (-8, -2), (-8, -5))
+        line((-4, 0), (-1.5, 0))
+        line((1.5, 0), (4, 0))
+        p.drawEllipse(QPointF(0, 0), 1.5, 1.5)
+    elif name == "trash":
+        line((3, 5), (17, 5))
+        line((7, 5), (8, 2.5), (12, 2.5), (13, 5))
+        line((5, 6), (6, 17), (14, 17), (15, 6))
+        for x in (8.5, 11.5):
+            line((x, 8), (x, 14))
+    elif name == "undo":
+        line((7, 3), (3, 7), (7, 11))
+        line((3, 7), (12, 7))
+        p.drawArc(QRectF(7, 7, 10, 10), 90*16, -180*16)
+        line((12, 17), (8, 17))
+    elif name == "cut":
         for y in (5, 15):
             p.drawEllipse(QPointF(5, y), 2.5, 2.5)
         line((7, 6.5), (17, 16))

@@ -4,6 +4,8 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+- **2026-12-28T21:26:17+03:00** — Klip düzenleyiciye bölme, parça seçme, silme ve geri alma simgeleri eklendi. Kalan parçalar boşluksuz zaman çizelgesinde önizlenir. Milisaniye alanları, klavye kısayolları ve 30 dil desteklenir.
+
 - **2026-12-28T21:14:18+03:00** — Sekme başına çıktı dizini, macOS klasör izni ve geçici çalışma alanı ayrıldı. Dosya kimliği ve içerik değişikliği kontrolleri, Finder üst verisi kaynaklı gereksiz uyarıları önleyecek şekilde güncellendi.
 - **2026-12-28T21:18:12+03:00** — Çevrimdışı video düzenleme sekmesine kırpma, birden fazla bölüm silme, klip sıralama, tek MP4 oluşturma, ses eşleme, önizleme ve 30 dilde kontroller eklendi.
 
