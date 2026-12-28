@@ -4,6 +4,8 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+- **2026-12-28T20:52:43+03:00** — Dönüştür düğmesi seçili klasöre tek adımda kaydeder. Kayıtlı klasör yoksa önce klasör seçilir. Ayrı kaydetme düğmesi kaldırıldı ve yerine Çıktı klasörünü aç düğmesi yerleştirildi.
+
 - **2026-12-28T20:50:29+03:00** — Klasöre kopyalama modunda hazırlanan dosyalar seçili çıktı klasörüne otomatik kaydedilir. Başarı bildirimi kayıt sonrası bilgi düğmesinin altında gösterilir. Yazılamayan çıktılar tekrar denenebilir.
 
 - **2026-12-28T20:46:37+03:00** — Ses ve video dönüştürme ekranına MP4, MOV, MKV ve WebM video çıktıları eklendi. Sessiz videolar ve telefonla dik çekilen videolar desteklenir. Başlık ve açıklamalar 30 dilde güncellendi.

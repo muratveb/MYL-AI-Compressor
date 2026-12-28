@@ -77,7 +77,14 @@ def main():
             until(lambda: ui.analysed)
             assert not ui.results and not ui.finished
             ui.set_sound(False)
-            ui.start_button.click()
+            assert not any(b.text() == "Çıktıları kaydet" for b in ui.findChildren(QPushButton))
+            with patch.object(app, "choose_paths", return_value=[]):
+                ui.start_button.click()
+            assert not ui.exporting and not ui.results
+            initial = folder / "İlk çıktı"
+            initial.mkdir()
+            with patch.object(app, "choose_paths", return_value=[str(initial)]):
+                ui.start_button.click()
             until(lambda: ui.finished and not ui.exporting)
             assert len(ui.results) == 2, ui.details
             first = next(result for result in ui.results.values() if result.source.samefile(path))
@@ -97,8 +104,8 @@ def main():
                 picker.setCurrentIndex(picker.findData("fr"))
                 assert dialog.windowTitle() == "Paramètres"
                 assert ui.start_button.text() == "Démarrer la compression"
-                assert app.tr("Hazır") in ui.toast_title.text()
-                assert app.tr("Çıktıları kaydet") in ui.toast_body.text()
+                assert "2" in ui.toast_title.text()
+                assert str(initial) in ui.toast_body.text()
                 assert len(ui.results) == 2
                 assert ui.opacity_caption.text() == "85%"
                 picker.setCurrentIndex(picker.findData("tr"))
@@ -107,6 +114,15 @@ def main():
 
             QTimer.singleShot(50, test_language_picker)
             ui.show_settings()
+            assert (initial / source.name / nested.name / "Tarama_myl.png").is_file()
+            destination = folder / "Çıktılar"
+            destination.mkdir()
+            with patch.object(app, "choose_paths", return_value=[str(destination)]):
+                ui.pick_output_button.click()
+            assert ui.output == destination
+            with patch.object(app, "open_path") as reveal:
+                ui.open_button.click()
+                reveal.assert_called_once_with(destination)
             ui.slider.setValue(82)
             until(lambda: ui.analysed)
             assert not ui.results
@@ -114,13 +130,6 @@ def main():
             until(lambda: ui.finished and not ui.exporting)
             key, result = next((key, result) for key, result in ui.results.items() if result.source.samefile(path))
             assert result.size < first.size and result.size <= result.target
-            destination = folder / "Çıktılar"
-            destination.mkdir()
-            with patch.object(app, "choose_paths", return_value=[str(destination)]):
-                ui.pick_output()
-            assert ui.output == destination
-            ui.save_button.click()
-            until(lambda: not ui.exporting and ui.toast.isVisible())
             assert not sounds
             output = ui.output / source.name / nested.name / "Tarama_myl.png"
             assert output.stat().st_size == result.size
@@ -133,17 +142,17 @@ def main():
             ui.replace_mode.click()
             assert ui.overwrite_mode and not ui.pick_output_button.isVisible()
             QTimer.singleShot(50, lambda: choose_confirmation("Vazgeç"))
-            ui.save_button.click()
+            ui.start_button.click()
             assert path.read_bytes() == start_original
             ui.toggle_sound()
             QTimer.singleShot(50, lambda: choose_confirmation("Üzerine yaz"))
-            ui.save_button.click()
+            ui.start_button.click()
             until(lambda: not ui.exporting and bool(sounds))
             assert "1 dosya kaydedildi" in ui.status.text()
             assert path.read_bytes() == output.read_bytes()
             assert small_path.read_bytes() == small_bytes
             assert key in ui.done_overwriting
-            assert not ui.save_button.isEnabled()
+            assert not ui.start_button.isEnabled()
             ui.set_sound(False)
             ui.clear()
             heic = folder / "Fotoğraf.HEIC"
@@ -162,7 +171,7 @@ def main():
             result = next(iter(ui.results.values()))
             assert result.method == "JPG"
             assert (destination / "Fotoğraf_converted_myl.jpg").is_file()
-            assert not ui.save_button.isEnabled()
+            assert ui.open_button.isEnabled()
             from tests.test_audio import make_video
             clip = folder / "Kayıt.mp4"
             make_video(clip)
@@ -189,10 +198,12 @@ def main():
             ui.tabs.button(app.PHOTO).click()
             assert next(iter(ui.results.values())) == result and ui.slider.value() == -1
             ui.tabs.button(app.MEDIA).click()
-            assert not ui.save_button.isEnabled()
+            assert ui.open_button.isEnabled()
             assert (destination / "Kayıt_myl.mp3").is_file()
             assert len(list(destination.glob("Kayıt*.mp3"))) == 1
             assert ui.headline.text() == "Ses ve video dönüştür"
+            assert ui.start_button.text() == "Dönüştür"
+            assert ui.open_button.text() == "Çıktı klasörünü aç"
             ui.audio_format.setCurrentText("MKV")
             assert not ui.bitrate.isVisible()
             until(lambda: ui.analysed)
@@ -207,8 +218,8 @@ def main():
                 ui.start_button.click()
                 until(lambda: ui.finished and not ui.exporting)
                 assert ui.toast_title.text() == "Kaydedilemedi"
-                assert ui.save_button.isEnabled()
-            ui.save_button.click()
+                assert ui.start_button.isEnabled()
+            ui.start_button.click()
             until(lambda: not ui.exporting)
             assert (destination / "Kayıt_myl_2.mkv").is_file()
             reloaded = QSettings(str(folder / "preferences.ini"), QSettings.Format.IniFormat)
