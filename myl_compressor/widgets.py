@@ -128,7 +128,10 @@ def glyph(name, color):
         for (x1, y1), (x2, y2) in zip(points, points[1:]):
             p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
 
-    if name == "plus":
+    if name == "wave":
+        for x, height in enumerate((2, 5, 8, 4, 6, 2)):
+            line((2.5 + 3*x, 10-height), (2.5 + 3*x, 10+height))
+    elif name == "plus":
         line((10, 4), (10, 16))
         line((4, 10), (16, 10))
     elif name == "folder":
@@ -289,6 +292,9 @@ def choose_paths(parent, title, initial, mode, filters=None):
 
 
 class HeroGraphic(QWidget):
+    audio = False
+    photo = False
+
     def __init__(self):
         super().__init__()
         self.colors = {}
@@ -311,6 +317,48 @@ class HeroGraphic(QWidget):
             copy.setAlpha(alpha)
             return copy
 
+        if self.photo:
+            for offset, angle, color in ((-39, -13, c["banner_end"]), (38, 11, c["banner_mid"]), (0, -3, c["banner_start"])):
+                p.save()
+                p.translate(147 + offset, 79)
+                p.rotate(angle)
+                p.setPen(QPen(QColor("#ffffff"), 1.4))
+                p.setBrush(QColor(color))
+                p.drawRoundedRect(QRectF(-53, -38, 106, 76), 10, 10)
+                p.setBrush(QColor("#ffcaab"))
+                p.drawEllipse(QPointF(22, -15), 9, 9)
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor("#f4f2ff"))
+                hills = QPainterPath(QPointF(-45, 29))
+                for x, y in ((-16, -13), (5, 14), (18, 2), (45, 29)):
+                    hills.lineTo(x, y)
+                p.drawPath(hills)
+                p.restore()
+            return
+        if self.audio:
+            heights = (3, 6, 10, 7, 18, 14, 27, 37, 19, 11, 21, 13, 7, 17, 24, 10, 4)
+            for direction in (-1, 1):
+                for i, height in enumerate(heights):
+                    x = 147 + direction * (47 + 6*i)
+                    p.setPen(QPen(tint(QColor("white"), 240 - i*10), 3.3, Qt.PenStyle.SolidLine,
+                                  Qt.PenCapStyle.RoundCap))
+                    p.drawLine(QPointF(x, 79-height), QPointF(x, 79+height))
+            p.setPen(QPen(tint(QColor("white"), 90), 1))
+            p.setBrush(tint(QColor("white"), 35))
+            p.drawEllipse(QPointF(147, 79), 38, 38)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor("white"))
+            p.drawEllipse(QPointF(147, 79), 30, 30)
+            p.setBrush(QColor(c["banner_mid"]))
+            play = QPainterPath(QPointF(140, 67))
+            play.lineTo(159, 79)
+            play.lineTo(140, 91)
+            play.closeSubpath()
+            p.drawPath(play)
+            return
+        p.translate(34, 18)
+        p.scale(.77, .77)
+        accent, secondary = QColor("#ebe6ff"), QColor("#ffffff")
         for y in range(12, 154, 15):
             for x in range(4, 293, 15):
                 p.setPen(QPen(tint(accent, 62), 1.8))

@@ -61,6 +61,18 @@ def main():
                     ui.set_theme(item.key)
                     assert ui.colors["strong"] == getattr(item, mode)
             assert preferences.value("appearance/mode") == "dark"
+            assert ui.tool == app.PDF
+            pdf = folder / "Test.pdf"
+            Image.new("RGB", (120, 80), "#abc").save(pdf)
+            ui.add_paths([pdf, small_path])
+            until(lambda: ui.analysed)
+            assert len(ui.valid) == 1
+            ui.table.selectRow(0)
+            assert ui.preview_button.isEnabled()
+            QTimer.singleShot(100, lambda: QApplication.activeModalWidget().accept())
+            ui.preview_button.click()
+            ui.tabs.button(app.PHOTO).click()
+            assert not ui.entries
             ui.add_paths([source])
             until(lambda: ui.analysed)
             assert not ui.results and not ui.finished
@@ -149,6 +161,36 @@ def main():
             until(lambda: ui.finished)
             result = next(iter(ui.results.values()))
             assert result.method == "JPG"
+            from tests.test_audio import make_video
+            clip = folder / "Kayıt.mp4"
+            make_video(clip)
+            ui.tabs.button(app.MEDIA).click()
+            ui.change_language("fr")
+            assert ui.tabs.button(app.MEDIA).text() == "Vidéo et audio"
+            assert ui.quality_label.text() == "Débit"
+            ui.change_language("tr")
+            assert not ui.entries and not ui.slider.isVisible() and not ui.overwrite_mode
+            ui.audio_format.setCurrentText("WAV")
+            assert not ui.bitrate.isVisible()
+            ui.audio_format.setCurrentText("MP3")
+            ui.add_paths([clip])
+            until(lambda: ui.analysed)
+            ui.start_button.click()
+            ui.cancel_media.click()
+            until(lambda: ui.analysed)
+            assert not ui.results and not ui.exporting
+            ui.start_button.click()
+            until(lambda: ui.finished)
+            assert next(iter(ui.results.values())).method == "MP3"
+            ui.tabs.button(app.PDF).click()
+            assert len(ui.valid) == 1 and ui.raster_box.isVisible()
+            ui.tabs.button(app.PHOTO).click()
+            assert next(iter(ui.results.values())) == result and ui.slider.value() == -1
+            ui.tabs.button(app.MEDIA).click()
+            assert ui.save_button.isEnabled()
+            ui.save_button.click()
+            until(lambda: not ui.exporting)
+            assert (destination / "Kayıt_myl.mp3").is_file()
             reloaded = QSettings(str(folder / "preferences.ini"), QSettings.Format.IniFormat)
             restored = app.App(reloaded)
             try:

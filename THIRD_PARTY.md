@@ -2,6 +2,7 @@
 
 Paketler aşağıdaki projelerin bileşenlerini kendi lisansları altında dağıtır. Dağıtılan Python paketlerinin lisans bildirimleri paket metaverisine eklenir.
 
+- [PyAV](https://github.com/PyAV-Org/PyAV) 19.1.0 (BSD-3-Clause), [FFmpeg](https://ffmpeg.org/) ve [LAME](https://lame.sourceforge.io/) — yerel ses okuma ve kodlama. Dağıtımda kullanılan ikili kitaplıklar platforma göre değişir.
 - [Pillow](https://github.com/python-pillow/Pillow/blob/main/LICENSE) görüntü okuma ve yazma
 - [pikepdf](https://github.com/pikepdf/pikepdf) Mozilla Public License 2.0, PDF yapısı ve [qpdf](https://github.com/qpdf/qpdf)
 - [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) Apache 2.0 veya BSD-3-Clause, [PDFium](https://pdfium.googlesource.com/pdfium/) ve bileşenleri

@@ -32,14 +32,15 @@ def colors(theme: Theme, dark: bool) -> dict[str, str]:
     def shade(saturation, lightness):
         return QColor.fromHsl(theme.hue, saturation, lightness).name()
 
+    banner = dict(banner_start=shade(158, 112), banner_mid=shade(144, 83), banner_end=shade(115, 48))
     if dark:
-        return dict(bg=shade(56, 13), panel=shade(48, 20), raised=shade(49, 25),
+        return dict(**banner, bg=shade(56, 13), panel=shade(48, 20), raised=shade(49, 25),
                     line=shade(48, 40), text="#f4f3ff", muted=shade(58, 172), dim=shade(60, 146),
                     strong=theme.dark, ink=shade(78, 20), hero=shade(78, 35), hero_end=shade(94, 55),
                     hover=shade(62, 35), selected=shade(72, 46), success="#75eac0",
                     danger="#ffa2ad", danger_bg="#432334", warning="#f2c583",
                     toast=shade(62, 28), secondary=theme.secondary, chip=shade(65, 33))
-    return dict(bg=shade(96, 248), panel="#ffffff", raised=shade(114, 246),
+    return dict(**banner, bg=shade(96, 248), panel="#ffffff", raised=shade(114, 246),
                 line=shade(62, 224), text=shade(86, 28), muted=shade(50, 92), dim=shade(40, 104),
                 strong=theme.light, ink="#ffffff", hero=shade(110, 247), hero_end=shade(124, 234),
                 hover=shade(124, 243), selected=shade(147, 235), success="#09654f",
@@ -67,7 +68,7 @@ def stylesheet(c: dict[str, str]) -> str:
     QLabel {{ background: transparent; }}
     QLabel[role="muted"] {{ color: {c['muted']}; }}
     QLabel[role="small"] {{ color: {c['dim']}; font-size: 12px; }}
-    QLabel[role="title"] {{ font-size: 36px; font-weight: 750; }}
+    QLabel[role="title"] {{ font-size: 29px; font-weight: 750; }}
     QLabel[role="section"] {{ font-size: 19px; font-weight: 700; }}
     QLabel[role="brand"] {{ font-weight: 700; font-size: 14px; }}
     QLabel[role="metric"] {{ font-size: 22px; font-weight: 750; color: {c['strong']}; }}
@@ -78,10 +79,17 @@ def stylesheet(c: dict[str, str]) -> str:
     QFrame#shell[maximized="true"] {{ border-radius: 0; }}
     QFrame#titlebar {{ background: transparent; border-bottom: 1px solid {c['line']}; }}
     QFrame#hero {{
-        border-radius: 17px; border: 1px solid {c['line']};
-        background: qlineargradient(x1:0, y1:1, x2:1, y2:0, stop:0 {c['panel']},
-                                    stop:.45 {c['hero']}, stop:1 {c['hero_end']});
+        border-radius: 17px;
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {c['banner_start']},
+                                    stop:.52 {c['banner_mid']}, stop:1 {c['banner_end']});
     }}
+    QFrame#hero QLabel {{ color: #ffffff; }}
+    QFrame#hero QLabel[role="muted"] {{ color: #f8f5ff; }}
+    QPushButton[role="toolTab"] {{ background: {c['panel']}; color: {c['muted']};
+                                    padding: 8px 12px; border-radius: 11px; }}
+    QPushButton[role="toolTab"]:hover {{ background: {c['hover']}; }}
+    QPushButton[role="toolTab"]:checked {{ background: {c['selected']}; color: {c['strong']};
+                                            border: 1px solid {c['strong']}; }}
     QFrame[role="card"] {{ background: {c['panel']}; border: 1px solid {c['line']}; border-radius: 15px; }}
     QFrame[role="drop"] {{ background: {c['raised']}; border: 1px dashed {c['line']}; border-radius: 12px; }}
     QFrame[role="drop"][hovered="true"] {{ background: {c['hover']}; border: 1px dashed {c['strong']}; }}

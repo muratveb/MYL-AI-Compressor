@@ -40,6 +40,16 @@ CORE = (
     ("Aç", "Open"), ("Seç", "Select"), ("Çıktı klasörü", "Output folder"),
 )
 ENGLISH = dict(CORE) | {
+    "Oynat": "Play", "Duraklat": "Pause", "Ses": "Sound",
+    "Fotoğraf": "Photos", "Video ve Ses": "Video & Audio",
+    "PDF sıkıştırma": "PDF compression", "Fotoğraf araçları": "Photo tools",
+    "PDF boyutunu azaltın veya sayfaları görsele dönüştürün.": "Compress a PDF or turn its pages into images.",
+    "Görselleri sıkıştırın veya formatını değiştirin.": "Compress images or change their format.",
+    "Sese dönüştür": "Convert to audio", "Bit hızı": "Bit rate",
+    "Videodan ses çıkarın veya ses formatını değiştirin.": "Extract audio from videos or convert audio files.",
+    "İlk ses kanalı kullanılır. Kaynak dosya korunur.": "Uses the first audio track. The original file is preserved.",
+    "Bu dosyada ses kanalı bulunamadı.": "No audio track was found in this file.",
+    "Medya dosyası okunamadı.": "Unable to read this media file.",
     "PDF ve görselleri çevrimdışı küçültün ve dönüştürün.": "Compress and convert PDF files and images offline.",
     "PDF, JPG, PNG, WebP ve diğer görseller": "PDF, JPG, PNG, WebP and other images",
     "Dosya ekleyerek başlayın.": "Add files to get started.",
@@ -130,6 +140,11 @@ EXTRA = (
     "Hareketli neon çerçeve", "Sistem dili", "Tüm hakları saklıdır.", "Geliştiren",
     "Hazırlanan çıktıları önizleyebilir veya kaydedebilirsiniz.",
     "İşlem bitti · {saved} dosya kaydedildi", "Tüm çıktılar 1 MB sınırının altında.",
+    "Fotoğraf", "Video ve Ses", "PDF sıkıştırma", "Fotoğraf araçları",
+    "PDF boyutunu azaltın veya sayfaları görsele dönüştürün.", "Görselleri sıkıştırın veya formatını değiştirin.",
+    "Sese dönüştür", "Bit hızı", "Videodan ses çıkarın veya ses formatını değiştirin.",
+    "İlk ses kanalı kullanılır. Kaynak dosya korunur.", "Bu dosyada ses kanalı bulunamadı.",
+    "Medya dosyası okunamadı.", "Oynat", "Duraklat", "Ses", "Çıktı formatı", "Önizleme açılamadı",
 )
 
 def load_catalogs():

@@ -18,17 +18,18 @@ from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPixmap, QS
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QDialog, QFileDialog, QGraphicsOpacityEffect,
     QGridLayout, QHBoxLayout, QHeaderView, QLabel, QProgressBar, QSizeGrip, QSizePolicy,
-    QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QScrollArea, QSlider, QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from . import APP_NAME, COPYRIGHT, VERSION, theme
 from .analysis import inspect_file
+from .audio import DEMUXERS, OUTPUTS, convert_audio, inspect_audio
 from .conversion import FORMATS, Converted, convert
 from .desktop import completion_sound, open_path, system_dark
 from .engine import EXTENSIONS, Cancelled, JobError, Result, export, fingerprint, overwrite, prepare, target_size
 from .i18n import LANGUAGES, bind, default_language, direction_for, message, render, retranslate, set_language, tr
 from .images import HEIF_EXTENSIONS
-from .preview import show_preview
+from .preview import show_preview, show_original
 from .widgets import HeroGraphic, Modal, NeonBorder, ThemedCombo, TitleBar, box, button, choose_paths, glyph, label, repolish
 
 
@@ -52,6 +53,14 @@ def usable_folder(folder):
         return folder is not None and folder.is_dir() and os.access(folder, os.W_OK | os.X_OK)
     except OSError:
         return False
+
+
+PDF, PHOTO, MEDIA = range(3)
+TOOLS = (
+    ("Sıkıştırma", "pdf", "PDF sıkıştırma", "PDF boyutunu azaltın veya sayfaları görsele dönüştürün.", "PDF"),
+    ("Fotoğraf", "image", "Fotoğraf araçları", "Görselleri sıkıştırın veya formatını değiştirin.", "HEIC · JPG · PNG · WebP · AVIF · TIFF"),
+    ("Video ve Ses", "wave", "Sese dönüştür", "Videodan ses çıkarın veya ses formatını değiştirin.", "MP4 · MOV · MKV · WebM · AVI · MP3 · WAV · FLAC"),
+)
 
 
 class App(QWidget):
@@ -109,6 +118,8 @@ class App(QWidget):
         self.controls = []
         self.overwrite_mode = False
         self.compression_reduction = 0
+        self.tool = PDF
+        self.queues = {}
         self.build()
         self.restore_output()
         self.apply_theme()
@@ -140,7 +151,19 @@ class App(QWidget):
         main.addWidget(interior, 1)
         content = QVBoxLayout(interior)
         content.setContentsMargins(22, 16, 22, 14)
-        content.setSpacing(13)
+        content.setSpacing(10)
+        tabs = QHBoxLayout()
+        tabs.setSpacing(8)
+        self.tabs = QButtonGroup(self)
+        for index, (caption, icon, *_) in enumerate(TOOLS):
+            tab = self.named_button(caption, lambda checked=False, i=index: self.switch_tool(i),
+                                    "toolTab", icon, tone="strong")
+            tab.setCheckable(True)
+            tab.setChecked(index == PDF)
+            self.tabs.addButton(tab, index)
+            self.controls.append(tab)
+            tabs.addWidget(tab, 1)
+        content.addLayout(tabs)
         self.build_hero(content)
         workspace = QHBoxLayout()
         workspace.setSpacing(13)
@@ -191,14 +214,16 @@ class App(QWidget):
         layout.addWidget(title)
 
     def build_hero(self, layout):
-        hero, row = box("", QHBoxLayout, padding=17, spacing=10)
+        hero, row = box("", QHBoxLayout, padding=12, spacing=10)
         hero.setObjectName("hero")
-        hero.setFixedHeight(168)
+        hero.setFixedHeight(140)
         copy = QVBoxLayout()
         copy.setContentsMargins(9, 1, 0, 1)
         copy.setSpacing(3)
-        copy.addWidget(label("Dosya sıkıştırma", "title"))
-        copy.addWidget(label("PDF ve görselleri çevrimdışı küçültün ve dönüştürün.", "muted"))
+        self.headline = label(TOOLS[PDF][2], "title")
+        self.subtitle = label(TOOLS[PDF][3], "muted")
+        copy.addWidget(self.headline)
+        copy.addWidget(self.subtitle)
         copy.addStretch(1)
         actions = QHBoxLayout()
         self.add_files_button = self.named_button("Dosya ekle", self.pick_files, "primary", "plus", tone="ink")
@@ -236,7 +261,7 @@ class App(QWidget):
         text = label("Dosyaları veya klasörü bırakın", "section")
         text.setAlignment(Qt.AlignmentFlag.AlignCenter)
         empty.addWidget(text)
-        note = label("PDF, JPG, PNG, WebP ve diğer görseller", "muted")
+        self.file_note = note = label(TOOLS[PDF][4], "muted")
         note.setAlignment(Qt.AlignmentFlag.AlignCenter)
         empty.addWidget(note)
         empty.addStretch(1)
@@ -280,35 +305,68 @@ class App(QWidget):
         layout.addWidget(card, 1)
 
     def build_sidebar(self, layout):
-        side, column = box("card", padding=16, spacing=8)
-        side.setFixedWidth(283)
+        side, outer = box("card", padding=6, spacing=0)
+        side.setFixedWidth(302)
+        self.options_scroll = QScrollArea()
+        self.options_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.options_scroll.setWidgetResizable(True)
+        self.options_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.options_scroll.viewport().setAutoFillBackground(False)
+        panel, column = box("", padding=8, spacing=6)
+        self.options_scroll.setWidget(panel)
+        panel.setAutoFillBackground(False)
+        outer.addWidget(self.options_scroll)
         column.addWidget(label("İşlem", "section"))
+        self.audio_panel, audio = box("", padding=0, spacing=8)
+        column.addWidget(self.audio_panel)
+        self.audio_panel.hide()
+        audio.addWidget(label("Çıktı formatı", "muted"))
+        self.audio_format = ThemedCombo()
+        self.audio_format.addItems(OUTPUTS)
+        bind(self.audio_format, "Çıktı formatı", "setAccessibleName")
+        audio.addWidget(self.audio_format)
+        self.quality_label = label("Bit hızı", "muted")
+        audio.addWidget(self.quality_label)
+        self.bitrate = ThemedCombo()
+        for rate in (128, 192, 256, 320):
+            self.bitrate.addItem(f"{rate} kbps", rate)
+        self.bitrate.setCurrentIndex(1)
+        bind(self.bitrate, "Bit hızı", "setAccessibleName")
+        audio.addWidget(self.bitrate)
+        hint = label("İlk ses kanalı kullanılır. Kaynak dosya korunur.", "small")
+        hint.setWordWrap(True)
+        audio.addWidget(hint)
+        self.controls.extend((self.audio_format, self.bitrate))
+        self.audio_format.currentIndexChanged.connect(self.audio_changed)
+        self.bitrate.currentIndexChanged.connect(self.schedule)
+        self.document_panel, options = box("", padding=0, spacing=8)
+        column.addWidget(self.document_panel)
         self.operation = ThemedCombo()
         self.operation.addItem(tr("Sıkıştırma"), False)
         self.operation.addItem(tr("Format dönüştürme"), True)
         self.operation.currentIndexChanged.connect(self.operation_changed)
         self.controls.append(self.operation)
-        column.addWidget(self.operation)
+        options.addWidget(self.operation)
         self.format_box = ThemedCombo()
         self.format_box.addItems(FORMATS)
         bind(self.format_box, "Çıktı formatı", "setAccessibleName")
         self.format_box.currentIndexChanged.connect(self.schedule)
         self.format_box.hide()
         self.controls.append(self.format_box)
-        column.addWidget(self.format_box)
+        options.addWidget(self.format_box)
         row = QHBoxLayout()
         row.addWidget(label("Hedef küçültme", "muted"))
         row.addStretch(1)
         self.percent = label("1 MB sınırı", "annotation")
         row.addWidget(self.percent)
-        column.addLayout(row)
+        options.addLayout(row)
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(0, 95)
         bind(self.slider, "Hedef küçültme yüzdesi", "setAccessibleName")
         self.slider.setMinimumHeight(25)
         self.slider.valueChanged.connect(self.slider_changed)
         self.controls.append(self.slider)
-        column.addWidget(self.slider)
+        options.addWidget(self.slider)
         ends = QHBoxLayout()
         self.limit_button = self.named_button("1 MB sınırı", lambda: self.slider.setValue(0), "ghost")
         self.controls.append(self.limit_button)
@@ -318,14 +376,14 @@ class App(QWidget):
         ends.addWidget(self.limit_button)
         ends.addStretch(1)
         ends.addWidget(label("%95", "small"))
-        column.addLayout(ends)
+        options.addLayout(ends)
         self.raster_box = QCheckBox()
         bind(self.raster_box, "Gerekirse PDF’yi görsele dönüştür")
         self.raster_box.setChecked(True)
         bind(self.raster_box, "İleri PDF sıkıştırmasında metin seçimi ve arama kaybolabilir.", "setToolTip")
         self.raster_box.toggled.connect(self.schedule)
         self.controls.append(self.raster_box)
-        column.addWidget(self.raster_box)
+        options.addWidget(self.raster_box)
         column.addSpacing(4)
         divider, _ = box("divider", padding=0)
         column.addWidget(divider)
@@ -370,6 +428,9 @@ class App(QWidget):
         self.save_button.setEnabled(False)
         self.start_button = self.named_button("Sıkıştırmaya başla", self.start_processing, "primary")
         self.start_button.setEnabled(False)
+        self.cancel_media = self.named_button("Vazgeç", self.cancel_conversion, "ghost")
+        self.cancel_media.hide()
+        row.addWidget(self.cancel_media)
         row.addWidget(self.start_button)
         row.addWidget(self.save_button)
         self.grip = QSizeGrip(card)
@@ -422,21 +483,75 @@ class App(QWidget):
         self.setWindowOpacity(value / 100)
         bind(self.opacity_caption, f"{value}%")
 
+    def audio_changed(self):
+        lossy = self.audio_format.currentText() in ("MP3", "M4A")
+        self.quality_label.setVisible(lossy)
+        self.bitrate.setVisible(lossy)
+        self.schedule()
+
+    def switch_tool(self, index):
+        if self.exporting or self.tool == index:
+            return
+        self.dismiss_toast()
+        self.schedule_timer.stop()
+        self.cancel.set()
+        self.generation += 1
+        # Each tab owns its prepared files. Invalidate queued callbacks, not completed jobs.
+        fields = ("entries", "results", "valid", "details", "states", "checked", "done_overwriting",
+                  "work_dir", "finished", "analysed", "compression_reduction")
+        self.queues[self.tool] = ({name: getattr(self, name) for name in fields},
+                                  self.operation.currentIndex(), self.slider.value(), self.format_box.currentIndex())
+        self.options_scroll.verticalScrollBar().setValue(0)
+        self.tool = index
+        self.tabs.button(index).setChecked(True)
+        state, operation, reduction, fmt = self.queues.pop(index, (
+            dict(entries={}, results={}, valid={}, details={}, states={}, checked=set(), done_overwriting=set(),
+                 work_dir=None, finished=False, analysed=False, compression_reduction=0), 0, 0, 0))
+        for name, value in state.items():
+            setattr(self, name, value)
+        with QSignalBlocker(self.operation), QSignalBlocker(self.format_box):
+            self.operation.setCurrentIndex(operation)
+            self.format_box.setCurrentIndex(fmt)
+        media = index == MEDIA
+        self.audio_panel.setVisible(media)
+        self.document_panel.setVisible(not media)
+        self.table.setColumnHidden(4, media)
+        self.hero_art.photo = index == PHOTO
+        self.hero_art.audio = media
+        self.hero_art.update()
+        for widget, caption in zip((self.headline, self.subtitle, self.file_note), TOOLS[index][2:]):
+            bind(widget, caption)
+        self.rebuild_rows()
+        self.configure_operation(reduction)
+        if not self.analysed:
+            self.schedule()
+            return
+        for key in self.entries:
+            self.update_row(key)
+        self.progress.setRange(0, 1)
+        self.progress.setValue(int(self.finished))
+        bind(self.status, "İşlem tamamlandı" if self.finished else "Analiz edildi")
+        self.show_details()
+        self.refresh_save()
+
     def operation_changed(self):
-        conversion = self.operation.currentData()
+        self.configure_operation(-1 if self.operation.currentData() else self.compression_reduction)
+        self.schedule()
+
+    def configure_operation(self, reduction):
+        conversion = self.tool == MEDIA or self.operation.currentData()
         self.format_box.setVisible(conversion)
         self.replace_mode.setVisible(not conversion)
         self.copy_mode.setChecked(True)
         self.set_overwrite(False)
         with QSignalBlocker(self.slider):
             self.slider.setMinimum(-1 if conversion else 0)
-            self.slider.setValue(-1 if conversion else self.compression_reduction)
-        self.raster_box.setVisible(not conversion)
+            self.slider.setValue(reduction)
+        self.raster_box.setVisible(self.tool == PDF and not conversion)
         self.slider_minimum.setVisible(not conversion)
         self.limit_button.setVisible(conversion)
         self.update_reduction_label(self.slider.value())
         bind(self.start_button, "Dönüştürmeye başla" if conversion else "Sıkıştırmaya başla")
-        self.schedule()
 
     def build_toast(self):
         self.toast, layout = box("toast", padding=13, spacing=3)
@@ -703,11 +818,16 @@ class App(QWidget):
             self.add_paths(Path(u.toLocalFile()) for u in event.mimeData().urls() if u.isLocalFile())
             event.acceptProposedAction()
 
+    def extensions(self):
+        if self.tool == MEDIA:
+            return DEMUXERS
+        return {".pdf"} if self.tool == PDF else (EXTENSIONS | HEIF_EXTENSIONS) - {".pdf"}
+
     def pick_files(self):
-        patterns = " ".join(pattern for ext in sorted(EXTENSIONS | HEIF_EXTENSIONS)
+        patterns = " ".join(pattern for ext in sorted(self.extensions())
                             for pattern in (f"*{ext}", f"*{ext.upper()}"))
         picked = choose_paths(self, "Dosya ekle", self.last_input, QFileDialog.FileMode.ExistingFiles,
-                              [f"{tr('PDF ve görseller')} ({patterns})", f"{tr('Tüm dosyalar')} (*)"])
+                              [f"{tr(TOOLS[self.tool][0])} ({patterns})", f"{tr('Tüm dosyalar')} (*)"])
         if picked:
             self.last_input = Path(picked[0]).parent
             self.add_paths(map(Path, picked))
@@ -731,7 +851,7 @@ class App(QWidget):
                 candidates = ((path, Path()),)
             for source, prefix in candidates:
                 try:
-                    if source.suffix.lower() not in EXTENSIONS | HEIF_EXTENSIONS or source.is_symlink():
+                    if source.suffix.lower() not in self.extensions() or source.is_symlink():
                         continue
                     relative = prefix / source.relative_to(root)
                     source = source.resolve(strict=True)
@@ -857,9 +977,9 @@ class App(QWidget):
             if cancel.is_set():
                 return
             try:
-                stamp = inspect_file(entry.source)
+                stamp = (inspect_audio if entry.source.suffix.lower() in DEMUXERS else inspect_file)(entry.source)
                 self.post(generation, self.show_analysis, key, stamp, "")
-            except (OSError, JobError) as exc:
+            except Exception as exc:
                 self.post(generation, self.show_analysis, key, None, str(exc))
         self.post(generation, self.finish_analysis)
 
@@ -895,7 +1015,10 @@ class App(QWidget):
         self.done_overwriting.clear()
         self.finished = False
         self.exporting = True
-        converting = self.operation.currentData()
+        converting = self.tool == MEDIA or self.operation.currentData()
+        output_format = self.format_box.currentText() if converting else None
+        if self.tool == MEDIA:
+            output_format = self.audio_format.currentText()
         bind(self.status, "Dosyalar dönüştürülüyor…" if converting else "Dosyalar sıkıştırılıyor…")
         self.progress.setRange(0, len(keys))
         self.progress.setValue(0)
@@ -904,17 +1027,22 @@ class App(QWidget):
         self.table.setEnabled(False)
         self.refresh_save()
         self.show_details()
+        if self.tool == MEDIA:
+            self.start_button.hide()
+            self.cancel_media.show()
+            self.progress.setRange(0, 0)
         self.pool.submit(
             self.preview_worker, self.generation, self.cancel, self.work_dir,
             [(key, self.entries[key], self.valid[key]) for key in keys],
             self.slider.value(), self.raster_box.isChecked(),
-            self.format_box.currentText() if converting else None,
+            output_format,
+            self.bitrate.currentData(),
         )
 
     def post(self, generation, callback, *args):
         self.events.put((generation, callback, args))
 
-    def preview_worker(self, generation, cancel, directory, entries, reduction, raster, output_format):
+    def preview_worker(self, generation, cancel, directory, entries, reduction, raster, output_format, kbps):
         for index, (key, entry, stamp) in enumerate(entries, 1):
             if cancel.is_set():
                 return
@@ -925,7 +1053,9 @@ class App(QWidget):
                 scratch.mkdir(parents=True)
                 if fingerprint(entry.source) != stamp:
                     raise JobError("Kaynak dosya değişti. Dosyayı listeye yeniden ekleyin.")
-                if output_format:
+                if output_format in OUTPUTS:
+                    result = convert_audio(entry.source, entry.relative, scratch, output_format, kbps, cancel.is_set)
+                elif output_format:
                     result = convert(entry.source, entry.relative, scratch, output_format, cancel.is_set,
                                      reduction=None if reduction < 0 else reduction)
                 else:
@@ -953,10 +1083,13 @@ class App(QWidget):
 
     def show_working(self, key):
         self.states[key] = "İşleniyor…"
+        if self.tool == MEDIA:
+            bind(self.status, ("İşleniyor…", self.entries[key].source.name[:24]))
         self.update_row(key)
 
     def show_result(self, key, result, error, index):
-        self.progress.setValue(index)
+        if self.tool != MEDIA:
+            self.progress.setValue(index)
         if result:
             self.results[key] = result
             if isinstance(result, Converted):
@@ -972,11 +1105,25 @@ class App(QWidget):
         self.update_row(key)
         self.show_details()
 
-    def finish_preview(self, count):
+    def cancel_conversion(self):
+        if self.tool != MEDIA or not self.cancel_media.isVisible():
+            return
+        self.cancel.set()
+        self.restore_controls()
+        self.schedule()
+
+    def restore_controls(self):
+        self.cancel_media.hide()
+        self.start_button.show()
         self.exporting = False
         self.table.setEnabled(True)
         for widget in self.controls:
             widget.setEnabled(True)
+
+    def finish_preview(self, count):
+        self.restore_controls()
+        self.progress.setRange(0, count)
+        self.progress.setValue(count)
         self.finished = True
         title = ("İşlem tamamlandı", f"· {len(self.results)}/{count}")
         bind(self.status, title)
@@ -1001,11 +1148,11 @@ class App(QWidget):
         original = self.table.item(row, 2)
         original.setText(readable_size(result.original_size if result else entry.size))
         name = self.table.item(row, 1)
-        name.setIcon(glyph("pdf" if entry.source.suffix.lower() == ".pdf" else "image", self.colors["strong"]))
+        name.setIcon(glyph(TOOLS[self.tool][1], self.colors["strong"]))
         estimate, saving, status = (self.table.item(row, i) for i in (3, 4, 5))
         if result:
             estimate.setText(readable_size(result.size))
-        elif key in self.valid and not self.operation.currentData():
+        elif self.tool != MEDIA and key in self.valid and not self.operation.currentData():
             estimate.setText(f"≤ {readable_size(target_size(entry.size, self.slider.value()))}")
         else:
             estimate.setText("—")
@@ -1020,19 +1167,34 @@ class App(QWidget):
     def show_details(self):
         keys = self.selected_keys()
         key = keys[0] if len(keys) == 1 else None
-        self.preview_button.setEnabled(self.finished and key in self.results and not self.exporting)
+        self.preview_button.setEnabled(not self.exporting and key is not None and (
+            key in self.valid or self.can_preview_source(key)))
         detail = self.details.get(key, "İşaretli dosyalar kaydedilir." if self.entries else "")
         bind(self.detail, detail)
         bind(self.detail, detail, "setToolTip")
 
+    def can_preview_source(self, key):
+        return (self.states.get(key) == "Format dönüştürme" or
+                self.details.get(key) == "Bu dosyada ses kanalı bulunamadı.")
+
     def preview(self):
         keys = self.selected_keys()
-        if not self.finished or self.exporting or len(keys) != 1 or keys[0] not in self.results:
+        if self.exporting or len(keys) != 1:
             return
-        result = self.results[keys[0]]
+        key = keys[0]
+        if key not in self.valid and not self.can_preview_source(key):
+            return
+        source = self.entries[key].source
+        result = self.results.get(key)
         try:
-            show_preview(self, result)
-        except (OSError, RuntimeError, ValueError) as exc:
+            if self.tool == MEDIA:
+                from .player import show_player
+                show_player(self, source, result.prepared if result else None)
+            elif result:
+                show_preview(self, result)
+            else:
+                show_original(self, source)
+        except (OSError, RuntimeError, ValueError, JobError) as exc:
             self.show_toast("Önizleme açılamadı", str(exc))
 
     def set_overwrite(self, enabled):
@@ -1231,7 +1393,7 @@ class App(QWidget):
         if unchanged:
             detail.append(message("{unchanged} dosya zaten sınır içindeydi.", unchanged=unchanged))
         bind(self.status, title)
-        if not detail and (not self.operation.currentData() or self.slider.value() == 0):
+        if self.tool != MEDIA and not detail and (not self.operation.currentData() or self.slider.value() == 0):
             detail.append("Tüm çıktılar 1 MB sınırının altında.")
         self.show_toast(title, tuple(detail))
         if failed and not self.overwrite_mode and not usable_folder(self.output):

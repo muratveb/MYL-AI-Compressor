@@ -8,6 +8,14 @@
 
 **MYL AI Compressor**, PDF ve görselleri tamamen bilgisayarınızda, çevrimdışı olarak sıkıştıran ve dönüştüren bir masaüstü uygulamasıdır. Belgeleriniz, geçici önizlemeleriniz ve çıktı dosyalarınız cihazınızda kalır; reklam, analitik, hesap kaydı veya telemetri içermez. Sıkıştırma çıktıları **1.000.000 bayttan küçüktür**.
 
+### Üç çalışma sekmesi
+
+- **Sıkıştırma** — PDF boyutunu küçültün veya sayfaları görsele dönüştürün.
+- **Fotoğraf** — Görselleri sıkıştırın veya biçimlerini değiştirin. Format dönüşümünde boyut sınırı varsayılan olarak kapalıdır.
+- **Video ve Ses** — MP4, MOV, MKV, WebM, M4V, 3GP, AVI veya ses dosyaları (MP3, M4A, AAC, WAV, FLAC, OGG, Opus) ekleyin. İlk ses izini MP3, M4A (AAC), WAV veya FLAC olarak kaydedin. MP3 ve M4A için 128–320 kbps seçilebilir. Çok kanallı ses stereoya çevrilir. Destek, dosyanın içindeki kodeğe bağlıdır.
+
+Dosyaya çift tıklayarak önizleyin. Dönüşümden sonra oynatıcının üst kısmından özgün video ve hazırlanan ses arasında geçiş yapın. **Çıktıları kaydet** ile ayrı bir kopya oluşturun. Kaynak değişmez. Sekmeler arası geçişte dosya listeleri ve sonuçlar oturum boyunca korunur. Çevrimdışı çalışır, ayrı bir FFmpeg kurulumu gerektirmez.
+
 ### Öne çıkan özellikler
 
 - PDF ve görsellerde çevrimdışı sıkıştırma (`1.000.000` bayt altı hedef)
@@ -77,6 +85,14 @@ Geliştirme ve yerel paketleme için aynı ortamda `requirements-build.txt` bağ
 ## English
 
 **MYL AI Compressor** compresses and converts PDF and image files completely offline on your computer. Your documents, temporary previews, and outputs stay on your device. The app contains no ads, analytics, account sign-in, or telemetry. Compression targets **under 1,000,000 bytes**.
+
+### Three workspaces
+
+- **Compression** — Reduce PDF size or export pages as images.
+- **Photos** — Compress or convert images. Conversion defaults to no size target.
+- **Video & Audio** — Add MP4, MOV, MKV, WebM, M4V, 3GP, AVI or audio files (MP3, M4A, AAC, WAV, FLAC, OGG, Opus). Export the first audio track as MP3, M4A (AAC), WAV or FLAC. MP3 and AAC support 128–320 kbps. Multichannel audio is mixed down to stereo. Input support depends on the codec.
+
+Double-click a file to preview it. After conversion, switch between the video and audio output in the player. Choose **Save outputs** to create a separate copy. Each tab keeps its queue and results for the session. Works offline without a separate FFmpeg installation.
 
 ### Key features
 
