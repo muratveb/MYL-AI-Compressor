@@ -4,6 +4,8 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+
+- **2026-12-28T22:00:10+03:00** — Linux derlemelerine Qt Multimedia için gereken VA-API ve ses kitaplıkları eklendi.
 - **2026-12-28T21:49:36+03:00** — Word şablonunun MSIX ile çakışan açılmış kopyası paket dışında bırakıldı. Kullanılan DOCX ve XML şablonları korundu.
 
 - **2026-12-28T21:35:11+03:00** — Klip düzenleyicide parçalar çift tıklama ve sürükleme ile sıralanabilir. Önizleme ve MP4 çıktısı yeni sırayı izler. Sıralama geri alınabilir.
