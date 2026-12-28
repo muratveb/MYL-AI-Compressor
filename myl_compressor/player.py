@@ -13,7 +13,7 @@ def clock(ms):
     return f"{minutes}:{seconds:02}"
 
 
-def show_player(parent, source, prepared=None, *, editing=False, ranges=None):
+def show_player(parent, source, prepared=None, *, editing=False, ranges=None, gain_control=None):
     dialog = parent.dialog("Klip düzenle" if editing else "Önizlemeyi aç", 740)
     dialog.setMinimumWidth(620)
     tracks = ThemedCombo()
@@ -23,7 +23,7 @@ def show_player(parent, source, prepared=None, *, editing=False, ranges=None):
         tracks.setCurrentIndex(1)
     dialog.content.addWidget(tracks)
     screen = label("")
-    screen.setFixedSize(664, 245 if editing else 338)
+    screen.setFixedSize(664, 208 if editing else 338)
     screen.setAlignment(Qt.AlignmentFlag.AlignCenter)
     screen.setStyleSheet(f"background:{parent.colors['raised']}; border-radius:14px")
     dialog.content.addWidget(screen, 0, Qt.AlignmentFlag.AlignCenter)
@@ -67,9 +67,14 @@ def show_player(parent, source, prepared=None, *, editing=False, ranges=None):
     controls.addWidget(volume)
     if editing:
         from .timeline import Timeline
+        from .edit_audio import Monitor, GAIN, audio_slider
 
         controls.addWidget(button("Vazgeç", dialog.reject))
+        gain = audio_slider(dialog.content, "Ses yükseltme", GAIN, "dB", gain_control.value() if gain_control else 0)
+        gain.setObjectName("previewGain")
+        monitor = Monitor(player, output, gain, dialog)
         timeline = Timeline(dialog, parent.colors, player, elapsed, ranges)
+        timeline.flush_audio = monitor.flush
     else:
         controls.addWidget(button("Kapat", dialog.accept))
 
@@ -110,9 +115,13 @@ def show_player(parent, source, prepared=None, *, editing=False, ranges=None):
     try:
         load()
         if dialog.exec() and editing:
+            if gain_control is not None:
+                gain_control.setValue(gain.value())
             return timeline.parts
     finally:
         player.stop()
+        if editing:
+            monitor.close()
         player.setSource(QUrl())
         player.setVideoSink(None)
         dialog.deleteLater()

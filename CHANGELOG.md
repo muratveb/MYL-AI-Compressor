@@ -4,6 +4,9 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+- **2026-12-28T21:35:11+03:00** — Klip düzenleyicide parçalar çift tıklama ve sürükleme ile sıralanabilir. Önizleme ve MP4 çıktısı yeni sırayı izler. Sıralama geri alınabilir.
+- **2026-12-28T21:35:12+03:00** — Ses yükseltme (0 ile +12 dB), yüksek seslerde tepe sınırlama, canlı önizleme ve AAC bit hızı seçimi (128–320 kbps) eklendi. Ses önizlemesi kapanırken oluşan Qt hatası giderildi. Yeni denetimler 30 dilde sunulur.
+
 - **2026-12-28T21:26:17+03:00** — Klip düzenleyiciye bölme, parça seçme, silme ve geri alma simgeleri eklendi. Kalan parçalar boşluksuz zaman çizelgesinde önizlenir. Milisaniye alanları, klavye kısayolları ve 30 dil desteklenir.
 
 - **2026-12-28T21:14:18+03:00** — Sekme başına çıktı dizini, macOS klasör izni ve geçici çalışma alanı ayrıldı. Dosya kimliği ve içerik değişikliği kontrolleri, Finder üst verisi kaynaklı gereksiz uyarıları önleyecek şekilde güncellendi.

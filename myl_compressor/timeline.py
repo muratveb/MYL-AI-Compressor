@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt, QRectF, QSize, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen, QShortcut, QKeySequence
 from PySide6.QtMultimedia import QMediaPlayer
-from PySide6.QtWidgets import QDoubleSpinBox, QHBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QDoubleSpinBox, QHBoxLayout, QWidget
 
 from .editor import cut
 from .i18n import bind
@@ -38,8 +38,12 @@ class Timeline(QWidget):
         self.spans = []
         self.initial = list(ranges or [])
         self.history = []
+        self.armed = None
+        self.drag_origin = self.drop_slot = None
+        bind(self, "Taşımak için parçaya çift tıklayıp sürükleyin.", "setToolTip")
         self.duration = self.total = self.cursor = self.active = self.selected = 0
         self.seeking = False
+        self.flush_audio = None
         self.setObjectName("timeline")
         self.setFixedHeight(74)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -109,6 +113,7 @@ class Timeline(QWidget):
             if parts == self.parts:
                 return
             self.history = self.history[-49:] + [(self.parts, self.cursor)]
+        self.disarm()
         self.parts = parts
         self.spans = list(intervals(parts))
         self.total = self.spans[-1][1]
@@ -131,15 +136,28 @@ class Timeline(QWidget):
     def jump(self, ms):
         self.seeking = True
         try:
+            if self.flush_audio and self.player.isPlaying():
+                self.flush_audio()
             self.player.setPosition(ms)
         finally:
             self.seeking = False
 
     def status(self, status):
         if status == QMediaPlayer.MediaStatus.EndOfMedia and self.parts:
-            self.cursor = self.total
-            self.active = len(self.parts) - 1
+            if self.active + 1 < len(self.parts) and self.parts[self.active][1] == self.duration:
+                self.active += 1
+                self.cursor = self.spans[self.active][0]
+                # Qt finishes stopping after the end notification. Resume
+                # the next (earlier) source interval after that transition.
+                QTimer.singleShot(0, self, self.resume_part)
+            elif self.active + 1 == len(self.parts) and self.parts[self.active][1] == self.duration:
+                self.cursor = self.total
             self.update_actions()
+
+    def resume_part(self):
+        if self.isVisible():
+            self.jump(self.parts[self.active][0])
+            self.player.play()
 
     def play_state(self, state):
         if state == QMediaPlayer.PlaybackState.PlayingState:
@@ -148,6 +166,7 @@ class Timeline(QWidget):
             self.tick.stop()
 
     def play(self):
+        self.disarm()
         if self.cursor >= self.total - 1:
             self.seek(0)
         self.player.play()
@@ -155,10 +174,15 @@ class Timeline(QWidget):
     def position(self, ms):
         if not self.parts or self.seeking or not self.player.isPlaying():
             return
+        # A seek across a reordered cut can leave a queued position signal
+        # from the preceding part. Use the live clock for the current part.
+        ms = self.player.position()
         a, b = self.parts[self.active]
         if ms < a:
             if self.player.position() < a:
                 self.jump(a)
+            return
+        if ms >= b and b == self.duration:
             return
         if ms >= b:
             self.cursor = self.spans[self.active][1]
@@ -216,15 +240,67 @@ class Timeline(QWidget):
         a, b = round(self.start.value() * 1000), round(self.end.value() * 1000)
         self.replace(edit_range(self.parts, a, b, keep), 0 if keep or b == self.total else a)
 
+    def disarm(self):
+        self.armed = self.drag_origin = self.drop_slot = None
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.update()
+
+    def time_at(self, event):
+        x = (event.position().x() - 6) / max(1, self.width() - 12)
+        return max(0, min(round(x * self.total), self.total - 1))
+
+    def part_at(self, event):
+        if not 23 <= event.position().y() <= 66:
+            return None
+        ms = self.time_at(event)
+        return next((i for i, (_, end) in enumerate(self.spans) if ms < end), None)
+
+    def mouseDoubleClickEvent(self, event):
+        index = self.part_at(event)
+        if event.button() == Qt.MouseButton.LeftButton and index is not None:
+            self.seek(self.spans[index][0])
+            self.armed = index
+            self.drag_origin = event.position().x()
+            self.setCursor(Qt.CursorShape.OpenHandCursor)
+            self.update()
+
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
-            self.seek(round((event.position().x() - 6) * self.total / max(1, self.width() - 12)))
+            if self.armed is not None and self.part_at(event) == self.armed:
+                self.drag_origin = event.position().x()
+                return
+            self.disarm()
+            self.seek(self.time_at(event))
 
     def mouseMoveEvent(self, event):
-        if event.buttons() & Qt.MouseButton.LeftButton:
-            self.seek(round((event.position().x() - 6) * self.total / max(1, self.width() - 12)))
+        if not event.buttons() & Qt.MouseButton.LeftButton:
+            return
+        if self.drag_origin is None:
+            self.seek(self.time_at(event))
+        elif abs(event.position().x() - self.drag_origin) >= QApplication.startDragDistance():
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+            ms = self.time_at(event)
+            self.drop_slot = sum(ms > (a+b)/2 for a, b in self.spans)
+            self.update()
+
+    def mouseReleaseEvent(self, event):
+        if event.button() != Qt.MouseButton.LeftButton or self.drag_origin is None:
+            return
+        self.drag_origin = None
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
+        if self.drop_slot is None:
+            return
+        index, slot = self.armed, self.drop_slot
+        self.disarm()
+        if slot not in (index, index + 1):
+            ordered = self.parts.copy()
+            part = ordered.pop(index)
+            target = slot - int(slot > index)
+            ordered.insert(target, part)
+            self.replace(ordered, sum(b-a for a, b in ordered[:target]))
 
     def keyPressEvent(self, event):
+        self.disarm()
         if self.parts and event.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down):
             delta = -1 if event.key() == Qt.Key.Key_Up else 1
             index = min(len(self.parts) - 1, max(0, self.selected + delta))
@@ -254,11 +330,21 @@ class Timeline(QWidget):
             p.setBrush(QColor(c["strong"] if selected else c["raised"]))
             p.drawRoundedRect(rect, 6, 6)
             p.setPen(QColor(c["ink"] if selected else c["text"]))
+            if self.armed == i and rect.width() > 42:
+                for offset in (9, 13):
+                    p.drawLine(round(rect.x()+offset), 38, round(rect.x()+offset), 51)
             if rect.width() > 22:
                 caption = f"{i+1:02}"
                 if rect.width() > 137:
                     caption += "   ·   " + clock(b-a)
                 p.drawText(rect, Qt.AlignmentFlag.AlignCenter, caption)
+        if self.drop_slot is not None:
+            edge = self.spans[self.drop_slot][0] if self.drop_slot < len(self.parts) else self.total
+            marker = 6 + round(edge * scale)
+            p.setPen(QPen(QColor(c["strong"]), 4))
+            p.drawLine(marker, 16, marker, 71)
+            p.drawLine(marker-4, 16, marker+4, 16)
+            p.drawLine(marker-4, 71, marker+4, 71)
         x = 6 + round(self.cursor * scale)
         p.setPen(QPen(QColor(c["bg"]), 4))
         p.drawLine(x, 7, x, 70)

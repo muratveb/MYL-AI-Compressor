@@ -1,14 +1,16 @@
 """Exercise the live timeline with a local synthetic MP4 and real Qt events."""
 import tempfile
 import traceback
+from unittest.mock import patch
 from pathlib import Path
 
 import av
 from PySide6.QtCore import QPoint, QSettings, QTimer, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QSlider
 
 from myl_compressor.app import App
+from myl_compressor.edit_audio import Monitor
 from myl_compressor.editor import edit_video, inspect_clip
 from myl_compressor.player import show_player
 from myl_compressor.timeline import Timeline, edit_range
@@ -32,7 +34,9 @@ def main():
                 if not t.total:
                     QTimer.singleShot(50, exercise)
                     return
-                t.player.audioOutput().setMuted(True)
+                if t.player.audioOutput():
+                    t.player.audioOutput().setMuted(True)
+                dialog.findChild(QSlider, "previewGain").setValue(6)
 
                 def click(fraction):
                     x = 6 + round((t.width() - 12) * fraction)
@@ -43,6 +47,24 @@ def main():
                 click(.7)
                 t.blade.click()
                 assert len(t.parts) == 3, t.parts
+                original = t.parts[:]
+
+                def drag(start, finish):
+                    a = QPoint(round(6 + (t.width()-12)*start), 40)
+                    b = QPoint(round(6 + (t.width()-12)*finish), 40)
+                    QTest.mouseDClick(t, Qt.MouseButton.LeftButton, pos=a)
+                    QTest.mouseRelease(t, Qt.MouseButton.LeftButton, pos=a)
+                    QTest.mousePress(t, Qt.MouseButton.LeftButton, pos=a)
+                    QTest.mouseMove(t, b)
+                    QTest.mouseRelease(t, Qt.MouseButton.LeftButton, pos=b)
+
+                drag(.85, .01)
+                assert t.parts == original[-1:] + original[:2], t.parts
+                drag(.1, .99)
+                assert t.parts == original
+                t.undo()
+                assert t.parts[0] == original[2]
+                t.undo()
                 click(.5)
                 assert t.selected == 1
                 QTest.keyClick(t, Qt.Key.Key_Delete)
@@ -64,9 +86,39 @@ def main():
         timeout = QTimer(window, singleShot=True, interval=8000)
         timeout.timeout.connect(lambda: app.activeModalWidget().reject())
         timeout.start()
-        result = show_player(window, source, editing=True)
+        heard = []
+        real_receive = Monitor.receive
+
+        def capture(monitor, block):
+            if block.isValid():
+                heard.append(block.frameCount())
+            real_receive(monitor, block)
+
+        def mute(monitor):
+            monitor.sink.setVolume(0)
+
+        with patch.object(Monitor, "volume", mute), patch.object(Monitor, "receive", capture):
+            result = show_player(window, source, editing=True, gain_control=window.edit_gain)
+        order = []
+        def replay():
+            t = app.activeModalWidget().findChild(Timeline)
+            if not t.total:
+                QTimer.singleShot(50, replay)
+                return
+            t.seek(0)
+            t.player.positionChanged.connect(order.append)
+            t.play()
+            QTimer.singleShot(1500, app.activeModalWidget().accept)
+
+        with patch.object(Monitor, "volume", mute):
+            QTimer.singleShot(150, replay)
+            show_player(window, source, editing=True, ranges=[(700, 1023), (0, 700)])
+        print("Reordered preview", order)
+        assert any(ms > 800 for ms in order) and any(200 < ms < 650 for ms in order), order
+        print("Preview audio frames:", sum(heard))
         timeout.stop()
         assert not errors, errors
+        assert window.edit_gain.value() == 6
         assert result and len(result) == 2, result
         assert any(0 < ms < 300 for ms in visited), visited
         assert any(ms >= 700 for ms in visited) and not any(400 < ms < 600 for ms in visited), visited

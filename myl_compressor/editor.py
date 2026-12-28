@@ -48,7 +48,8 @@ def fit_frame(frame, width, height):
     return av.VideoFrame.from_image(canvas)
 
 
-def edit_video(clips, scratch, cancelled):
+def edit_video(clips, scratch, cancelled, *, gain=0, bitrate=128):
+    from .edit_audio import amplify
     import av
 
     def check():
@@ -104,7 +105,7 @@ def edit_video(clips, scratch, cancelled):
             if has_audio:
                 sound = dest.add_stream("aac", rate=48000)
                 sound.cctx.layout = "stereo"
-                sound.cctx.bit_rate = 128000
+                sound.cctx.bit_rate = bitrate * 1000
             written = elapsed = 0
             last_pts = -1
 
@@ -116,7 +117,7 @@ def edit_video(clips, scratch, cancelled):
                     block = av.AudioFrame(format="s16", layout="stereo", samples=count)
                     block.sample_rate = 48000
                     block.pts, block.time_base = written, Fraction(1, 48000)
-                    block.planes[0].update(data[:count * 4] if data is not None else bytes(count * 4))
+                    block.planes[0].update(amplify(data[:count * 4], gain) if data is not None else bytes(count * 4))
                     dest.mux(sound.encode(block))
                     written += count
                     samples -= count

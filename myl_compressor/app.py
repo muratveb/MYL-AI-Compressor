@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 from . import APP_NAME, COPYRIGHT, VERSION, theme
 from .analysis import inspect_file
 from .office import OFFICE
+from .edit_audio import audio_slider, GAIN, RATES
 from .editor import edit_video, inspect_clip
 from .media_compression import VIDEO, compress_media, inspect_compression, media_target
 from .video import VIDEO_OUTPUTS, convert_video, inspect_video
@@ -339,6 +340,11 @@ class App(QWidget):
         self.edit_summary = label("", "small")
         self.edit_summary.setWordWrap(True)
         edit.addWidget(self.edit_summary)
+        self.edit_gain = audio_slider(edit, "Ses yükseltme", GAIN, "dB", 0)
+        self.edit_quality = audio_slider(edit, "Ses kalitesi", RATES, "kbps", 2)
+        for slider in (self.edit_gain, self.edit_quality):
+            self.controls.append(slider)
+            slider.valueChanged.connect(self.schedule)
         self.audio_panel, audio = box("", padding=0, spacing=8)
         column.addWidget(self.audio_panel)
         self.audio_panel.hide()
@@ -1121,7 +1127,8 @@ class App(QWidget):
         if self.tool == EDIT:
             clips = [(self.entries[k].source, self.entries[k].relative, self.valid[k], self.cuts.get(k))
                      for k in keys]
-            self.pool.submit(self.edit_worker, self.generation, self.cancel, self.work_dir, keys, clips)
+            self.pool.submit(self.edit_worker, self.generation, self.cancel, self.work_dir, keys, clips,
+                             self.edit_gain.value(), RATES[self.edit_quality.value()])
             return
         self.pool.submit(
             self.preview_worker, self.generation, self.cancel, self.work_dir,
@@ -1131,12 +1138,12 @@ class App(QWidget):
             self.bitrate.currentData(),
         )
 
-    def edit_worker(self, generation, cancel, directory, keys, clips):
+    def edit_worker(self, generation, cancel, directory, keys, clips, gain, bitrate):
         for key in keys:
             self.post(generation, self.show_working, key)
         try:
             directory.mkdir(parents=True)
-            result = edit_video(clips, directory, cancel.is_set)
+            result = edit_video(clips, directory, cancel.is_set, gain=gain, bitrate=bitrate)
             self.post(generation, self.show_result, keys[0], result, "", 1)
         except Cancelled:
             return
@@ -1303,7 +1310,8 @@ class App(QWidget):
         if self.exporting or self.tool != EDIT or len(keys) != 1 or keys[0] not in self.valid:
             return
         key = keys[0]
-        ranges = show_player(self, self.entries[key].source, editing=True, ranges=self.cuts.get(key))
+        ranges = show_player(self, self.entries[key].source, editing=True, ranges=self.cuts.get(key),
+                             gain_control=self.edit_gain)
         if ranges is not None:
             self.cuts[key] = ranges
             self.schedule()
