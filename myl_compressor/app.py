@@ -121,6 +121,7 @@ class App(QWidget):
         self.exporting = False
         self.finished = False
         self.closing = False
+        self.updater = None
         self.cleanup = None
         self.dialogs = []
         self.themed_icons = []
@@ -838,9 +839,12 @@ class App(QWidget):
         logo.setPixmap(self.windowIcon().pixmap(57, 57))
         dialog.content.addWidget(logo)
         dialog.content.addWidget(label(APP_NAME, "section"))
-        dialog.content.addWidget(label(message("Sürüm {version} · Masaüstü uygulaması", version=VERSION), "muted"))
+        version = self.updater.version if self.updater else VERSION
+        dialog.content.addWidget(label(message("Sürüm {version} · Masaüstü uygulaması", version=version), "muted"))
         dialog.content.addWidget(label(COPYRIGHT, "brand"))
         dialog.content.addWidget(label("Tüm hakları saklıdır.", "small"))
+        if self.updater:
+            self.updater.attach(dialog)
         website = button("Web sitesini aç", lambda: QDesktopServices.openUrl(QUrl("https://www.muratyalcin.com.tr")))
         dialog.actions(website, button("Kapat", dialog.accept, "primary"))
         dialog.exec()
@@ -1610,7 +1614,10 @@ class App(QWidget):
             self.post(generation, QApplication.beep)
 
     def closeEvent(self, event):
-        if self.exporting:
+        if self.updater and self.updater.installing:
+            self.show_toast("İşlem sürüyor", "İşlem tamamlandığında pencereyi kapatabilirsiniz.")
+            event.ignore()
+        elif self.exporting:
             self.show_toast("İşlem sürüyor", "İşlem tamamlandığında pencereyi kapatabilirsiniz.")
             event.ignore()
         elif not self.closing:
@@ -1635,4 +1642,7 @@ def main():
     if "--media" in sys.argv:
         window.switch_tool(MEDIA)
     window.show()
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        from .update_ui import configure
+        configure(window)
     return app.exec()

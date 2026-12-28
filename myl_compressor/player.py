@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QPixmap
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer, QVideoSink
-from PySide6.QtWidgets import QHBoxLayout, QSlider
+from PySide6.QtWidgets import QHBoxLayout, QSlider, QLabel, QSizePolicy, QComboBox
 
 from .i18n import bind
 from .widgets import ThemedCombo, button, glyph, label
@@ -13,20 +13,41 @@ def clock(ms):
     return f"{minutes}:{seconds:02}"
 
 
+class Preview(QLabel):
+    original = None
+
+    def display(self, pixmap):
+        self.original = pixmap
+        self.setPixmap(pixmap.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.original is not None and not self.text():
+            self.display(self.original)
+
+
 def show_player(parent, source, prepared=None, *, editing=False, ranges=None, gain_control=None):
     dialog = parent.dialog("Klip düzenle" if editing else "Önizlemeyi aç", 740)
     dialog.setMinimumWidth(620)
     tracks = ThemedCombo()
+    tracks.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+    tracks.setMinimumContentsLength(12)
     tracks.addItem(source.name, str(source))
     if prepared:
         tracks.addItem(f"{source.stem} → {prepared.suffix[1:].upper()}", str(prepared))
         tracks.setCurrentIndex(1)
     dialog.content.addWidget(tracks)
-    screen = label("")
-    screen.setFixedSize(664, 208 if editing else 338)
+    screen = Preview()
+    screen.setObjectName("clipPreview")
+    screen.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+    screen.setMinimumHeight(96 if editing else 160)
+    dialog.resize(780, min(732 if editing else 540, parent.screen().availableGeometry().height()-30))
+    dialog.setSizeGripEnabled(True)
+    dialog.content.setSpacing(8)
     screen.setAlignment(Qt.AlignmentFlag.AlignCenter)
     screen.setStyleSheet(f"background:{parent.colors['raised']}; border-radius:14px")
-    dialog.content.addWidget(screen, 0, Qt.AlignmentFlag.AlignCenter)
+    dialog.content.addWidget(screen, 1)
     player = QMediaPlayer(dialog)
     sink = QVideoSink(dialog)
     output = QAudioOutput(dialog)
@@ -90,11 +111,11 @@ def show_player(parent, source, prepared=None, *, editing=False, ranges=None, ga
         if editing and not timeline.visible_frame(frame.startTime() // 1000):
             return
         if frame.isValid() and player.hasVideo():
-            screen.setPixmap(QPixmap.fromImage(frame.toImage()).scaled(
-                screen.size(), Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+            screen.display(QPixmap.fromImage(frame.toImage()))
 
     def load():
         player.stop()
+        screen.original = None
         screen.setPixmap(glyph("wave", parent.colors["strong"]).pixmap(96, 96))
         player.setSource(QUrl.fromLocalFile(tracks.currentData()))
         player.play()

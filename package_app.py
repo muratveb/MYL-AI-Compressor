@@ -1,4 +1,5 @@
 """Build a native distribution on the current operating system."""
+import os
 import argparse
 import plistlib
 import shutil
@@ -16,7 +17,7 @@ parser.add_argument("--mac-bundle-id", default="tr.com.muratyalcin.myl-ai-compre
 parser.add_argument("--mac-distribution", help="Apple Distribution identity present in the Mac keychain.")
 parser.add_argument("--mac-installer-identity", help="Mac Installer Distribution identity for the Store .pkg.")
 parser.add_argument("--mac-profile", type=Path, help="Matching Mac App Store distribution provisioning profile.")
-parser.add_argument("--mac-build-number", default="1")
+parser.add_argument("--mac-build-number")
 args = parser.parse_args()
 store_options = (args.mac_distribution, args.mac_installer_identity, args.mac_profile)
 if any(store_options) and (sys.platform != "darwin" or not all(store_options)):
@@ -69,10 +70,13 @@ if sys.platform == "darwin":
     info = plistlib.loads(info_path.read_bytes())
     info.update({
         "CFBundleShortVersionString": VERSION,
-        "CFBundleVersion": args.mac_build_number,
+        "CFBundleVersion": args.mac_build_number or "1",
         "LSMinimumSystemVersion": "15.0",
         "LSApplicationCategoryType": "public.app-category.utilities",
     })
+    if not args.mac_distribution:
+        info["MYLGitHubUpdates"] = True
+        info["CFBundleVersion"] = args.mac_build_number or os.environ.get("GITHUB_RUN_NUMBER", "21")
     info_path.write_bytes(plistlib.dumps(info))
     sign = ["codesign", "--force", "--sign", args.mac_distribution or "-"]
     if args.mac_distribution:

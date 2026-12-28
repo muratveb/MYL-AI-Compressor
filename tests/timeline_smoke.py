@@ -7,7 +7,7 @@ from pathlib import Path
 import av
 from PySide6.QtCore import QPoint, QSettings, QTimer, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QSlider
+from PySide6.QtWidgets import QApplication, QSlider, QLabel
 
 from myl_compressor.app import App
 from myl_compressor.edit_audio import Monitor
@@ -42,6 +42,29 @@ def main():
                     x = 6 + round((t.width() - 12) * fraction)
                     QTest.mouseClick(t, Qt.MouseButton.LeftButton, pos=QPoint(x, 40))
 
+                preview = dialog.findChild(QLabel, "clipPreview")
+                t.player.pause()
+                dialog.resize(760, 650)
+                app.processEvents()
+                small = preview.size(), t.width()
+                dialog.resize(1260, 900)
+                app.processEvents()
+                assert preview.width() > small[0].width() and preview.height() > small[0].height()
+                assert t.width() > small[1]
+                dialog.resize(760, 650)
+                app.processEvents()
+                assert preview.size() == small[0] and t.width() == small[1]
+                t.seek(500)
+                t.zoom.setValue(100)
+                app.processEvents()
+                assert t.span <= t.width()-12 and t.pan.maximum() == t.total-t.span
+                click(.5)
+                before = t.cursor
+                QTest.mouseClick(t, Qt.MouseButton.LeftButton,
+                                 pos=QPoint(7+round((t.width()-12)*.5), 40))
+                assert t.cursor == before+1
+                t.zoom.setValue(0)
+                assert t.span == t.total and t.pan.value() == 0
                 click(.3)
                 t.blade.click()
                 click(.7)

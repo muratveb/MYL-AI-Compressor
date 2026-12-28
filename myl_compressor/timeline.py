@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt, QRectF, QSize, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen, QShortcut, QKeySequence
 from PySide6.QtMultimedia import QMediaPlayer
-from PySide6.QtWidgets import QApplication, QDoubleSpinBox, QHBoxLayout, QWidget
+from PySide6.QtWidgets import QScrollBar, QSlider, QLabel, QApplication, QDoubleSpinBox, QHBoxLayout, QWidget
 
 from .editor import cut
 from .i18n import bind
@@ -45,11 +45,42 @@ class Timeline(QWidget):
         self.seeking = False
         self.flush_audio = None
         self.setObjectName("timeline")
-        self.setFixedHeight(74)
+        self.setFixedHeight(90)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         dialog.content.addWidget(self)
+        self.span = 1
+        self.pan = QScrollBar(Qt.Orientation.Horizontal)
+        self.pan.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        self.pan.setRange(0, 0)
+        self.pan.setStyleSheet(f"""
+            QScrollBar:horizontal {{height:12px; background:{colors['raised']}; border-radius:6px; margin:0;}}
+            QScrollBar::handle:horizontal {{background:{colors['muted']}; min-width:36px; border-radius:5px;}}
+            QScrollBar::handle:horizontal:hover {{background:{colors['strong']};}}
+            QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{width:0;}}
+        """)
+        bind(self.pan, "Zaman çizelgesi", "setAccessibleName")
+        self.pan.valueChanged.connect(lambda _: self.update())
+        dialog.content.addWidget(self.pan)
+        zoom_row = QHBoxLayout()
+        self.zoom = QSlider(Qt.Orientation.Horizontal)
+        self.zoom.setObjectName("timelineZoom")
+        self.zoom.setRange(0, 100)
+        self.zoom.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        bind(self.zoom, "Zaman çizelgesi", "setAccessibleName")
+        self.percent = QLabel("0%")
+        self.percent.setMinimumWidth(48)
+        caption = QLabel()
+        bind(caption, "Zaman çizelgesi")
+        zoom_row.addWidget(caption)
+        zoom_row.addWidget(QLabel("−"))
+        zoom_row.addWidget(self.zoom, 1)
+        zoom_row.addWidget(QLabel("+"))
+        zoom_row.addWidget(self.percent)
+        dialog.content.addLayout(zoom_row)
+        self.zoom.valueChanged.connect(self.reframe)
+        self.reframe()
         tools = QHBoxLayout()
         dialog.content.addLayout(tools)
 
@@ -71,7 +102,7 @@ class Timeline(QWidget):
         for caption, field in (("Başlangıç", self.start), ("Bitiş", self.end)):
             field.setDecimals(3)
             field.setRange(0, 0)
-            field.setSingleStep(.01)
+            field.setSingleStep(.001)
             field.setSuffix(" s")
             field.setMinimumWidth(103)
             field.setStyleSheet(f"color:{colors['text']};background:{colors['raised']};padding:5px")
@@ -119,6 +150,7 @@ class Timeline(QWidget):
         self.total = self.spans[-1][1]
         for field in (self.start, self.end):
             field.setMaximum(self.total / 1000)
+        self.reframe()
         self.seek(cursor)
 
     def seek(self, ms):
@@ -131,6 +163,7 @@ class Timeline(QWidget):
         self.start.setValue(left / 1000)
         self.end.setValue(right / 1000)
         self.jump(self.parts[self.active][0] + self.cursor - left)
+        self.follow()
         self.update_actions()
 
     def jump(self, ms):
@@ -194,6 +227,7 @@ class Timeline(QWidget):
                     self.jump(self.parts[self.active][0])
         else:
             self.cursor = self.spans[self.active][0] + ms - a
+        self.follow()
         self.update_actions()
 
     def visible_frame(self, stamp):
@@ -245,12 +279,45 @@ class Timeline(QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.update()
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.reframe()
+
+    def reframe(self, *_):
+        width = max(1, self.width()-12)
+        fraction = self.zoom.value()/100
+        self.percent.setText(f"{self.zoom.value()}%")
+        # Virtual coordinates keep a multi-hour edit independent of QWidget size limits.
+        self.span = max(1, round(self.total * (min(1, width/max(1, self.total)) ** fraction)))
+        self.pan.setPageStep(self.span)
+        self.pan.setVisible(self.span < self.total)
+        self.pan.setSingleStep(max(1, self.span//20))
+        self.pan.setRange(0, max(0, self.total-self.span))
+        self.pan.setValue(self.cursor-self.span//2)
+        self.update()
+
+    def follow(self):
+        if not self.pan.isSliderDown() and not self.pan.value() <= self.cursor < self.pan.value()+self.span:
+            self.pan.setValue(self.cursor-self.span//4)
+
+    def wheelEvent(self, event):
+        if not self.pan.maximum():
+            return super().wheelEvent(event)
+        delta = event.pixelDelta()
+        if delta.isNull():
+            delta = event.angleDelta()
+            shift = (delta.x() or delta.y()) * self.pan.singleStep() / 120
+        else:
+            shift = (delta.x() or delta.y()) * self.span / max(1, self.width()-12)
+        self.pan.setValue(self.pan.value()-round(shift))
+        event.accept()
+
     def time_at(self, event):
         x = (event.position().x() - 6) / max(1, self.width() - 12)
-        return max(0, min(round(x * self.total), self.total - 1))
+        return max(0, min(self.pan.value()+round(x*self.span), self.total-1))
 
     def part_at(self, event):
-        if not 23 <= event.position().y() <= 66:
+        if not 29 <= event.position().y() <= 78:
             return None
         ms = self.time_at(event)
         return next((i for i, (_, end) in enumerate(self.spans) if ms < end), None)
@@ -317,14 +384,24 @@ class Timeline(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         width = self.width() - 12
-        scale = width / self.total
+        scale = width / self.span
+        origin = self.pan.value()
         c = self.colors
         p.setPen(QColor(c["muted"]))
-        for i in range(41):
-            x = 6 + round(width * i / 40)
-            p.drawLine(x, 15 if i % 5 else 10, x, 19)
+        spacing = (p.fontMetrics().horizontalAdvance(clock(self.total))+20) / scale
+        unit = 10 ** max(0, len(str(int(spacing)))-1)
+        step = next(unit*n for n in (1, 2, 5, 10) if unit*n >= spacing)
+        minor = max(1, step//5)
+        for stamp in range(origin-origin%minor, min(self.total, origin+self.span)+1, minor):
+            x = 6 + round((stamp-origin)*scale)
+            p.drawLine(x, 22 if stamp % step else 17, x, 26)
+            if stamp % step == 0 and 0 <= x <= self.width()-p.fontMetrics().horizontalAdvance(clock(stamp)):
+                p.drawText(x, 13, clock(stamp))
         for i, (a, b) in enumerate(self.spans):
-            rect = QRectF(7 + a * scale, 23, max(1, (b-a)*scale - 3), 43)
+            if b <= origin or a >= origin+self.span:
+                continue
+            left, right = max(0, a-origin), min(self.span, b-origin)
+            rect = QRectF(7 + left * scale, 29, max(1, (right-left)*scale - 3), 49)
             selected = i == self.selected
             p.setPen(QPen(QColor(c["strong"] if selected else c["line"]), 1.5))
             p.setBrush(QColor(c["strong"] if selected else c["raised"]))
@@ -340,16 +417,16 @@ class Timeline(QWidget):
                 p.drawText(rect, Qt.AlignmentFlag.AlignCenter, caption)
         if self.drop_slot is not None:
             edge = self.spans[self.drop_slot][0] if self.drop_slot < len(self.parts) else self.total
-            marker = 6 + round(edge * scale)
+            marker = 6 + round((edge-origin) * scale)
             p.setPen(QPen(QColor(c["strong"]), 4))
-            p.drawLine(marker, 16, marker, 71)
+            p.drawLine(marker, 16, marker, 83)
             p.drawLine(marker-4, 16, marker+4, 16)
-            p.drawLine(marker-4, 71, marker+4, 71)
-        x = 6 + round(self.cursor * scale)
+            p.drawLine(marker-4, 83, marker+4, 83)
+        x = 6 + round((self.cursor-origin) * scale)
         p.setPen(QPen(QColor(c["bg"]), 4))
-        p.drawLine(x, 7, x, 70)
+        p.drawLine(x, 20, x, 83)
         p.setPen(QPen(QColor(c["text"]), 2))
-        p.drawLine(x, 5, x, 70)
+        p.drawLine(x, 18, x, 83)
         p.setBrush(QColor(c["text"]))
-        p.drawRoundedRect(QRectF(x-5, 2, 10, 8), 3, 3)
+        p.drawRoundedRect(QRectF(x-5, 16, 10, 8), 3, 3)
         p.end()

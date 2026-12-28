@@ -8,6 +8,10 @@
 
 **MYL AI Compressor**, PDF, görsel, ses ve video dosyalarını tamamen bilgisayarınızda, çevrimdışı olarak sıkıştıran ve dönüştüren bir masaüstü uygulamasıdır. Belgeleriniz, geçici önizlemeleriniz ve çıktı dosyalarınız cihazınızda kalır; reklam, analitik, hesap kaydı veya telemetri içermez. PDF ve görsel sıkıştırma çıktıları **1.000.000 bayttan küçüktür**.
 
+**Apple Silicon test sürümü** — GitHub sürümü açılıştan beş saniye sonra en son kararlı sürüm bilgisini GitHub’dan ister. GitHub bağlantı sırasında IP adresini ve uygulama sürümünü görür. Dosyalarınız gönderilmez. **Hakkında → Güncellemeleri denetle → İndir ve kur** seçilirse paket indirilir, GitHub SHA-256 değeri ve uygulama imzasının bütünlüğü doğrulanır. Uygulamalar klasöründeki kurulumun önceki kopyası aynı klasörde gizli bir yedekte tutulur. Diğer konumlardan çalıştırıldığında yeni kopya boşsa kullanıcının `~/Applications` klasöründeki hedefe kurulur. Güncellemeyi kullanmak için uygulamayı kapatıp kurulu kopyayı açın.
+
+Klip düzenleyicisinde %0 tüm kurguyu gösterir. %100 ile milisaniye düzeyine yakınlaşabilirsiniz. Yatay çubukla zamanı kaydırın. Zaman çizelgesinde Shift + yön tuşları 1 ms ilerler veya geri gider. Görüntü hassasiyeti videonun kare hızına bağlıdır.
+
 ### Dört çalışma sekmesi
 
 - **Sıkıştırma** — PDF, görsel, ses ve video ekleyin. Otomatik medya hedefi %30 küçültmedir. Yüzdeyi çubuktan değiştirebilirsiniz. Ses örnekleme hızı, görüntü çözünürlüğü veya kalite düşebilir. İlk video ve ses izi korunur. Medya ayrı dosyaya kaydedilir. Daha küçük çıktı üretilemezse kaynak korunur.
@@ -90,6 +94,10 @@ Geliştirme ve yerel paketleme için aynı ortamda `requirements-build.txt` bağ
 ## English
 
 **MYL AI Compressor** compresses and converts PDF, image, audio and video files completely offline on your computer. Your documents, temporary previews, and outputs stay on your device. The app contains no ads, analytics, account sign-in, or telemetry. PDF and image compression targets **under 1,000,000 bytes**.
+
+**Apple Silicon test build** — The standalone build requests the latest stable release from GitHub five seconds after startup. GitHub receives the IP address and app version. No user files are sent. Choose **About → Check for updates → Download and install** to fetch the archive. The app checks the GitHub SHA-256 digest and bundle signature integrity, retaining the previous installation in a hidden backup alongside the app. Outside Applications it installs into `~/Applications` only if the target does not exist. Quit and open the installed copy to use the update.
+
+In the clip editor, 0% shows the full edit and 100% provides millisecond zoom. Pan with the horizontal scrollbar or use Shift + arrow keys on the timeline to move 1 ms. Video preview is limited by the source frame rate.
 
 ### Four workspaces
 
