@@ -48,3 +48,42 @@ class UpdateTests(unittest.TestCase):
                         patch.dict(os.environ, APP_SANDBOX_CONTAINER_ID=sandbox):
                     self.assertIsNone(u.standalone())
             read.assert_not_called()
+
+    def test_windows_uses_newest_matching_stable_build(self):
+        def data(number):
+            tag = f'v1.0.1-build.{number}'
+            asset = self.asset | dict(name=u.WINDOWS_ASSET,
+                browser_download_url=f'https://github.com/{u.REPO}/releases/download/{tag}/{u.WINDOWS_ASSET}')
+            return dict(tag_name=tag, assets=[asset])
+        current = (1, 0, 1, 23)
+        other = dict(tag_name='v1.0.2-build.29', assets=[self.asset])
+        records = [other, data(27) | dict(draft=True), data(26) | dict(prerelease=True), data(23), data(24)]
+        self.assertEqual(u.select_windows(records, current).tag, 'v1.0.1-build.24')
+        self.assertIsNone(u.select_windows(records[:-1], current))
+        records[-1]['assets'][0]['browser_download_url'] = 'https://example.org/setup.exe'
+        with self.assertRaises(ValueError):
+            u.select_windows(records, current)
+
+    def test_windows_marker_download_and_launch(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, LOCALAPPDATA=folder):
+            exe = Path(folder).resolve() / (u.APP_NAME + '.exe')
+            exe.touch()
+            with patch.object(u.sys, 'platform', 'win32'), patch.object(u.sys, 'executable', str(exe)), \
+                    patch.object(u.sys, 'frozen', True, create=True):
+                self.assertIsNone(u.standalone())
+                exe.with_name('Uninstall.exe').touch()
+                exe.with_name('github-build.txt').write_text('23', encoding='ascii')
+                self.assertEqual(u.standalone(), exe)
+                payload = b'synthetic installer'
+                release = u.Release('v1.0.1-build.24', '', len(payload), hashlib.sha256(payload).hexdigest())
+                with patch.object(u, 'latest', return_value=release), \
+                        patch.object(u, 'fetch', side_effect=lambda *args: args[-1].write_bytes(payload)), \
+                        patch.object(u.subprocess, 'Popen') as launch:
+                    path = u.install(exe, release)
+                    launch.assert_not_called()
+                    u.launch_setup(exe, path, release)
+                    self.assertTrue(launch.call_args.args[0].endswith(' /D=' + str(exe.parent)))
+                    path.write_bytes(b'invalid')
+                    with self.assertRaises(ValueError):
+                        u.launch_setup(exe, path, release)
+                    launch.assert_called_once()

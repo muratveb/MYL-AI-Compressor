@@ -7,6 +7,9 @@ RequestExecutionLevel user
 !ifndef APP_VERSION
   !define APP_VERSION "1.0.0"
 !endif
+!ifndef APP_BUILD
+  !define APP_BUILD 23
+!endif
 !ifndef APP_DIRECTORY
   !define APP_DIRECTORY "..\dist\MYL AI Compressor"
 !endif
@@ -115,6 +118,20 @@ FunctionEnd
 
 Function .onInit
   SetShellVarContext current
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATEPID=" $1
+  ${IfNot} ${Errors}
+    System::Call 'kernel32::OpenProcess(i 0x100000, i 0, i r1) p.r2'
+    ${If} $2 != 0
+      System::Call 'kernel32::WaitForSingleObject(p r2, i 120000) i.r3'
+      System::Call 'kernel32::CloseHandle(p r2)'
+      ${If} $3 != 0
+        SetErrorLevel 1618
+        Quit
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
   ${IfNot} ${RunningX64}
     SetErrorLevel 1633
     Quit
@@ -124,6 +141,9 @@ FunctionEnd
 Section "MYL AI Compressor"
   SetOutPath "$INSTDIR"
   File /r "${APP_DIRECTORY}\*"
+  FileOpen $2 "$INSTDIR\github-build.txt" w
+  FileWrite $2 "${APP_BUILD}"
+  FileClose $2
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   ${GetParameters} $0
   ClearErrors
@@ -145,6 +165,7 @@ SectionEnd
 Section "Uninstall"
   SetShellVarContext current
   Delete "$INSTDIR\MYL AI Compressor.exe"
+  Delete "$INSTDIR\github-build.txt"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR\_internal"
   RMDir "$INSTDIR"

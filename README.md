@@ -8,6 +8,8 @@
 
 **MYL AI Compressor**, PDF, görsel, ses ve video dosyalarını tamamen bilgisayarınızda, çevrimdışı olarak sıkıştıran ve dönüştüren bir masaüstü uygulamasıdır. Belgeleriniz, geçici önizlemeleriniz ve çıktı dosyalarınız cihazınızda kalır; reklam, analitik, hesap kaydı veya telemetri içermez. PDF ve görsel sıkıştırma çıktıları **1.000.000 bayttan küçüktür**.
 
+**Windows x64 · GitHub** — Build 20 kullanıcıları yeni Setup.exe dosyasını bir kez elle kurmalıdır. Ardından uygulama açıldıktan beş saniye sonra GitHub üzerinden Windows sürümlerini denetler. GitHub IP adresinizi ve uygulama sürümünü görür. Dosyalarınız gönderilmez. ⓘ → Hakkında → Güncelleme denetle → Programı güncelle ile indirilen kurucunun boyutu ve GitHub SHA-256 değeri kontrol edilir. Çalışmanızı kaydedip kapanışı onaylayın ve kurulum sihirbazını tamamlayın. Microsoft Store kurulumları kendi güncelleme sistemini kullanır.
+
 **Apple Silicon test sürümü** — GitHub sürümü açılıştan beş saniye sonra en son kararlı sürüm bilgisini GitHub’dan ister. GitHub bağlantı sırasında IP adresini ve uygulama sürümünü görür. Dosyalarınız gönderilmez. **Hakkında → Güncelleme denetle → Programı güncelle** seçilirse paket indirilir, GitHub SHA-256 değeri ve uygulama imzasının bütünlüğü doğrulanır. Uygulamalar klasöründeki kurulumun önceki kopyası aynı klasörde gizli bir yedekte tutulur. Diğer konumlardan çalıştırıldığında yeni kopya boşsa kullanıcının `~/Applications` klasöründeki hedefe kurulur. Güncellemeyi kullanmak için uygulamayı kapatıp kurulu kopyayı açın.
 
 Klip düzenleyicisinde %0 tüm kurguyu gösterir. %100 ile milisaniye düzeyine yakınlaşabilirsiniz. Yatay çubukla zamanı kaydırın. Zaman çizelgesinde Shift + yön tuşları 1 ms ilerler veya geri gider. Görüntü hassasiyeti videonun kare hızına bağlıdır.
@@ -94,6 +96,8 @@ Geliştirme ve yerel paketleme için aynı ortamda `requirements-build.txt` bağ
 ## English
 
 **MYL AI Compressor** compresses and converts PDF, image, audio and video files completely offline on your computer. Your documents, temporary previews, and outputs stay on your device. The app contains no ads, analytics, account sign-in, or telemetry. PDF and image compression targets **under 1,000,000 bytes**.
+
+**Windows x64 · GitHub** — Users of Build 20 need to install the new Setup.exe manually once. After that, the app checks GitHub for Windows releases five seconds after launch. GitHub sees the IP address and app version. Files are not sent. Use About → Check for updates → Update app to download the installer. The app checks the size and SHA-256 from GitHub. Save your work, confirm closing the app and follow the setup wizard. Microsoft Store installations use Store updates.
 
 **Apple Silicon test build** — The standalone build requests the latest stable release from GitHub five seconds after startup. GitHub receives the IP address and app version. No user files are sent. Choose **About → Check for updates → Update app** to fetch the archive. The app checks the GitHub SHA-256 digest and bundle signature integrity, retaining the previous installation in a hidden backup alongside the app. Outside Applications it installs into `~/Applications` only if the target does not exist. Quit and open the installed copy to use the update.
 

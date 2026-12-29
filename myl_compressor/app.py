@@ -1664,7 +1664,7 @@ def main():
     if "--media" in sys.argv:
         window.switch_tool(MEDIA)
     window.show()
-    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+    if sys.platform in ("darwin", "win32") and getattr(sys, "frozen", False):
         from .update_ui import configure
         configure(window)
     return app.exec()

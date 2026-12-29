@@ -4,6 +4,10 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+## 1.0.1 · Windows x64
+
+- **2026-12-29T09:51:14+03:00** — Windows GitHub kurulumuna gecikmeli sürüm denetimi, bildirim, Hakkında ekranında elle denetim ve onaylı güncelleme eklendi. Kurucu boyut ve SHA-256 doğrulamasından sonra uygulamanın kapanmasını bekler. Microsoft Store paketleri bu denetime katılmaz.
+
 ## 1.0.1 (22) · Apple Silicon
 
 - **2026-12-28T22:40:02+03:00** — GitHub güncelleme testi için 1.0.0 (21) sürümünden yalnızca sürüm numarası değiştirildi.

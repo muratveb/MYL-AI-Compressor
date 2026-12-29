@@ -48,6 +48,7 @@ ENGLISH = dict(CORE) | {
     "Güncelleme başarısız": "Update failed",
     "Güncelleme kuruldu. Uygulamayı yeniden açın.": "Update installed. Reopen the app.",
     "Klasörü aç": "Open folder",
+    "Önce çalışmanızı kaydedin. Uygulama kapatılıp kurulum başlatılsın mı?": "Save your work first. Close the app and start setup?",
 
     "Ses kalitesi": "Audio quality", "Ses yükseltme": "Audio boost",
     "Taşımak için parçaya çift tıklayıp sürükleyin.": "Double-click a segment and drag it to move it.",
@@ -185,6 +186,7 @@ EXTRA = (
     "Güncelleme başarısız",
     "Güncelleme kuruldu. Uygulamayı yeniden açın.",
     "Klasörü aç",
+    "Önce çalışmanızı kaydedin. Uygulama kapatılıp kurulum başlatılsın mı?",
 )
 
 def load_catalogs():

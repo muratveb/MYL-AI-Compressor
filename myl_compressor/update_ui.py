@@ -5,8 +5,8 @@ from PySide6.QtCore import QObject, QSize, QTimer, Signal, Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 
 from . import APP_NAME, updates
-from .i18n import bind
-from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QVBoxLayout
+from .i18n import bind, tr
+from PySide6.QtWidgets import QMessageBox, QBoxLayout, QHBoxLayout, QVBoxLayout
 
 from .widgets import box, button, glyph, label
 
@@ -25,7 +25,7 @@ class Updater(QObject):
         super().__init__(window)
         self.window = window
         self.app = app
-        self.version = f"{updates.VERSION} ({updates.bundle_info(app)['CFBundleVersion']})"
+        self.version = f"{updates.VERSION} ({updates.build_number(app)})"
         self.busy = self.installing = self.checked = False
         self.available = self.installed = self.panel = None
         self.status = ""
@@ -139,6 +139,29 @@ class Updater(QObject):
         self.busy = self.installing = False
         if self.window.closing:
             return
+        if installing and result and self.app.suffix.lower() == ".exe":
+            if self.window.exporting:
+                self.status = "İşlem sürüyor"
+                self.window.show_toast(self.status, "İşlem tamamlandığında pencereyi kapatabilirsiniz.")
+                self.refresh()
+                return
+            answer = QMessageBox.question(self.panel or self.window, tr("Programı güncelle"),
+                tr("Önce çalışmanızı kaydedin. Uygulama kapatılıp kurulum başlatılsın mı?"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            if answer != QMessageBox.StandardButton.Yes or self.window.exporting:
+                self.status = "Yeni sürüm var"
+                self.refresh()
+                return
+            try:
+                updates.launch_setup(self.app, result, self.available)
+            except (OSError, ValueError):
+                result = False
+            else:
+                if self.panel:
+                    self.panel.reject()
+                self.window.close()
+                return
         self.available = None
         if result is False:
             self.status = "Güncelleme başarısız"
