@@ -4,6 +4,12 @@ Saatler ISO 8601 biçiminde ve bilgisayarın yerel saat diliminde kaydedilir.
 
 ## Geliştirme sürümü
 
+## 1.0.1 (22) · Apple Silicon
+
+- **2026-12-28T22:40:02+03:00** — GitHub güncelleme testi için 1.0.0 (21) sürümünden yalnızca sürüm numarası değiştirildi.
+
+## 1.0.0 (21) · Apple Silicon
+
 - **2026-12-28T22:31:05+03:00** — Hakkında bölümüne web sitesinin yanına doğrudan proje deposunu açan GitHub kısayolu eklendi.
 
 - **2026-12-28T22:29:10+03:00** — Hakkında ekranında güncelleme denetimi ile kurulumu ayrı, simgeli düğmelere taşıdık. Programı güncelle yalnızca yeni sürüm bulunduğunda görünür.

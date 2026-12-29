@@ -86,7 +86,7 @@ class MsixBuilderTests(unittest.TestCase):
                 identity = manifest.find("m:Identity", ns)
                 self.assertEqual(identity.attrib["Name"], "MuratYalcin.MYLAICompressor")
                 self.assertEqual(identity.attrib["Publisher"], "CN=00000000-0000-0000-0000-000000000000")
-                self.assertEqual(identity.attrib["Version"], "1.0.0.0")
+                self.assertEqual(identity.attrib["Version"], "1.0.1.0")
                 self.assertEqual(identity.attrib["ProcessorArchitecture"], "x64")
                 self.assertEqual(manifest.find("m:Properties/m:DisplayName", ns).text, "MYL Compressor Reserved")
                 self.assertEqual(
